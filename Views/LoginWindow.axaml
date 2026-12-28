@@ -4,7 +4,7 @@
         x:Class="ShopHoa.Views.LoginWindow"
         x:DataType="vm:LoginViewModel"
 
-        Title="VỰA HOA NHÀ HUY - Đăng nhập"
+        Title="Phần Mềm Vựa Hoa - Đăng Nhập"
         Icon="/Assets/logo.ico"
 
         Width="1050"
