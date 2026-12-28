@@ -7,6 +7,6 @@ Windows dùng script PowerShell: .\pack.ps1 -Version 1.2.6
 
 Câu lệnh cài phần mềm trên máy khách : 
 
-win : irm https://raw.githubusercontent.com/huyminhct2-jpg/PM_Shop_Hoa/main/install.ps1 | iex
+win : irm https://raw.githubusercontent.com/huyminhct2-jpg/PM_Vua_Hoa/main/install.ps1 | iex
 
-linux : curl -fsSL https://raw.githubusercontent.com/huyminhct2-jpg/PM_Shop_Hoa/main/install.sh | bash       ||    wget -qO- https://raw.githubusercontent.com/huyminhct2-jpg/PM_Shop_Hoa/main/install.sh | bash
+linux : curl -fsSL https://raw.githubusercontent.com/huyminhct2-jpg/PM_Vua_Hoa/main/install.sh | bash       ||    wget -qO- https://raw.githubusercontent.com/huyminhct2-jpg/PM_Vua_Hoa/main/install.sh | bash

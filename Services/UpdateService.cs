@@ -16,7 +16,7 @@ public sealed class UpdateService
     private UpdateInfo? _lastUpdateInfo;
 
     public string CurrentVersionText { get; private set; } = "1.0.0";
-    private const string UpdateUrl = "https://github.com/huyminhct2-jpg/PM_Shop_Hoa";
+    private const string UpdateUrl = "https://github.com/huyminhct2-jpg/PM_Vua_Hoa";
     public SemanticVersion CurrentVersion => SemanticVersion.TryParse(CurrentVersionText, out var v) ? v : new SemanticVersion(1, 0, 0);
 
     public bool IsInstalled => _updateManager?.IsInstalled ?? false;
@@ -111,12 +111,12 @@ public sealed class UpdateService
 
             // Nếu GithubSource không tìm thấy bản mới trên GitHub Releases,
             // tự động fallback sang thư mục Releases/{channel} trên nhánh main của Git
-            if (_lastUpdateInfo is null && UpdateUrl.Contains("github.com/huyminhct2-jpg/PM_Shop_Hoa"))
+            if (_lastUpdateInfo is null && UpdateUrl.Contains("github.com/huyminhct2-jpg/PM_Vua_Hoa"))
             {
                 try
                 {
                     var channel = OperatingSystem.IsWindows() ? "win-x64" : "linux-x64";
-                    var rawUrl = $"https://raw.githubusercontent.com/huyminhct2-jpg/PM_Shop_Hoa/main/Releases/{channel}";
+                    var rawUrl = $"https://raw.githubusercontent.com/huyminhct2-jpg/PM_Vua_Hoa/main/Releases/{channel}";
                     var rawSource = new SimpleWebSource(rawUrl);
                     var rawManager = new UpdateManager(rawSource);
                     var rawInfo = await rawManager.CheckForUpdatesAsync();
@@ -151,12 +151,12 @@ public sealed class UpdateService
         catch (Exception ex)
         {
             // Nếu kiểm tra GitHub Releases gặp lỗi, thử kiểm tra qua raw Git
-            if (UpdateUrl.Contains("github.com/huyminhct2-jpg/PM_Shop_Hoa"))
+            if (UpdateUrl.Contains("github.com/huyminhct2-jpg/PM_Vua_Hoa"))
             {
                 try
                 {
                     var channel = OperatingSystem.IsWindows() ? "win-x64" : "linux-x64";
-                    var rawUrl = $"https://raw.githubusercontent.com/huyminhct2-jpg/PM_Shop_Hoa/main/Releases/{channel}";
+                    var rawUrl = $"https://raw.githubusercontent.com/huyminhct2-jpg/PM_Vua_Hoa/main/Releases/{channel}";
                     var rawSource = new SimpleWebSource(rawUrl);
                     var rawManager = new UpdateManager(rawSource);
                     var rawInfo = await rawManager.CheckForUpdatesAsync();

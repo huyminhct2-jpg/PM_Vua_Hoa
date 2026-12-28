@@ -1,7 +1,7 @@
 
 #!/usr/bin/env bash
 # ==============================================================================
-# SHOPHOA - BUILD & PACK SCRIPT
+# VUA HOA - BUILD & PACK SCRIPT
 # Usage:
 #   ./pack.sh -Target linux-x64 -Version 1.1.1
 #   ./pack.sh -Target win-x64 -Version 1.1.1
@@ -39,7 +39,7 @@ CYAN='\033[0;36m'
 YELLOW='\033[1;33m'
 NC='\033[0m'
 
-echo -e "${CYAN}=== BẮT ĐẦU ĐÓNG GÓI SHOPHOA ===${NC}"
+echo -e "${CYAN}=== BẮT ĐẦU ĐÓNG GÓI VUA HOA ===${NC}"
 echo -e "${YELLOW}Mục tiêu: $TARGET${NC}"
 echo -e "${YELLOW}Phiên bản: $VERSION${NC}"
 

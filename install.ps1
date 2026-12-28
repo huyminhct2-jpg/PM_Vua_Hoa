@@ -1,15 +1,15 @@
 # ==============================================================================
 # Script cài đặt tự động 1 lệnh duy nhất cho ShopHoa trên Windows
-# Sử dụng: irm https://raw.githubusercontent.com/huyminhct2-jpg/PM_Shop_Hoa/main/install.ps1 | iex
+# Sử dụng: irm https://raw.githubusercontent.com/huyminhct2-jpg/PM_Vua_Hoa/main/install.ps1 | iex
 # ==============================================================================
 
 $ErrorActionPreference = "Stop"
 
 Write-Host "======================================================" -ForegroundColor Cyan
-Write-Host "   BAT DAU CAI DAT PHAN MEM QUAN LY SHOP HOA WINDOWS  " -ForegroundColor Green
+Write-Host "   BAT DAU CAI DAT PHAN MEM QUAN LY VUA HOA (WINDOWS)  " -ForegroundColor Green
 Write-Host "======================================================" -ForegroundColor Cyan
 
-$repo = "huyminhct2-jpg/PM_Shop_Hoa"
+$repo = "huyminhct2-jpg/PM_Vua_Hoa"
 $releaseUrl = "https://github.com/$repo/releases/latest/download/ShopHoa-win-Setup.exe"
 $rawFallbackUrl = "https://raw.githubusercontent.com/$repo/main/Releases/win-x64/ShopHoa-win-Setup.exe"
 
@@ -18,7 +18,7 @@ if (Test-Path $tempExe) {
     Remove-Item $tempExe -Force -ErrorAction SilentlyContinue
 }
 
-Write-Host "`n[1/2] Dang tai bo cai dat ShopHoa tu GitHub..." -ForegroundColor Yellow
+Write-Host "`n[1/2] Dang tai bo cai dat Vua Hoa tu GitHub..." -ForegroundColor Yellow
 
 $downloaded = $false
 try {

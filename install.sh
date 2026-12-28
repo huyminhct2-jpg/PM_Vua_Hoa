@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # Script cài đặt tự động 1 lệnh duy nhất cho ShopHoa trên Linux
-# Sử dụng: curl -fsSL https://raw.githubusercontent.com/huyminhct2-jpg/PM_Shop_Hoa/main/install.sh | bash
+# Sử dụng: curl -fsSL https://raw.githubusercontent.com/huyminhct2-jpg/PM_Vua_Hoa/main/install.sh | bash
 # ==============================================================================
 
 set -e
@@ -18,7 +18,7 @@ echo -e "${GREEN}   BẮT ĐẦU CÀI ĐẶT PHẦN MỀM QUẢN LÝ SHOP HOA LI
 echo -e "${CYAN}======================================================${NC}"
 
 # 1. Cấu hình đường dẫn tải và thư mục cài đặt
-REPO="huyminhct2-jpg/PM_Shop_Hoa"
+REPO="huyminhct2-jpg/PM_Vua_Hoa"
 RELEASE_URL="https://github.com/${REPO}/releases/latest/download/ShopHoa.AppImage"
 RAW_FALLBACK_URL="https://raw.githubusercontent.com/${REPO}/main/Releases/linux-x64/ShopHoa.AppImage"
 INSTALL_DIR="$HOME/.local/share/shophoa"
