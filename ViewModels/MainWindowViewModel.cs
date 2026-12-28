@@ -716,7 +716,7 @@ public partial class MainWindowViewModel : ObservableObject
     private static string GetUiZoomConfigPath() =>
         Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "ShopHoa",
+            "VuaHoa",
             "ui_zoom.txt");
 
     private static double LoadSavedUiZoomScale()

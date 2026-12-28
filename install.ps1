@@ -10,10 +10,10 @@ Write-Host "   BAT DAU CAI DAT PHAN MEM QUAN LY VUA HOA (WINDOWS)  " -Foreground
 Write-Host "======================================================" -ForegroundColor Cyan
 
 $repo = "huyminhct2-jpg/PM_Vua_Hoa"
-$releaseUrl = "https://github.com/$repo/releases/latest/download/ShopHoa-win-Setup.exe"
-$rawFallbackUrl = "https://raw.githubusercontent.com/$repo/main/Releases/win-x64/ShopHoa-win-Setup.exe"
+$releaseUrl = "https://github.com/$repo/releases/latest/download/VuaHoa-win-Setup.exe"
+$rawFallbackUrl = "https://raw.githubusercontent.com/$repo/main/Releases/win-x64/VuaHoa-win-Setup.exe"
 
-$tempExe = Join-Path $env:TEMP "ShopHoa-win-Setup.exe"
+$tempExe = Join-Path $env:TEMP "VuaHoa-win-Setup.exe"
 if (Test-Path $tempExe) {
     Remove-Item $tempExe -Force -ErrorAction SilentlyContinue
 }
@@ -37,7 +37,7 @@ try {
 }
 
 if ($downloaded -and (Test-Path $tempExe)) {
-    Write-Host "`n[2/2] Dang khoi chay trinh cai dat ShopHoa..." -ForegroundColor Green
+    Write-Host "`n[2/2] Dang khoi chay trinh cai dat VuaHoa..." -ForegroundColor Green
     Start-Process -FilePath $tempExe
     Write-Host "`n======================================================" -ForegroundColor Green
     Write-Host "   DA KHOI CHAY TRINH CAI DAT THANH CONG!            " -ForegroundColor Green

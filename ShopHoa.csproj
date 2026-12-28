@@ -6,10 +6,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <CodePage>65001</CodePage>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-    <PackageId>ShopHoa</PackageId>
+    <PackageId>VuaHoa</PackageId>
     <Version>1.0.0</Version>
-    <Authors>ShopHoa</Authors>
-    <Product>Phần mềm Quản lý Shop Hoa</Product>
+    <Authors>VuaHoa</Authors>
+    <Product>Phần mềm Quản lý Vựa Hoa</Product>
     <ApplicationIcon>Assets\logo.ico</ApplicationIcon>
     <NoWarn>$(NoWarn);NU1902</NoWarn>
   </PropertyGroup>

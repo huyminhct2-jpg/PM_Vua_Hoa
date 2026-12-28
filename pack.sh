@@ -136,19 +136,19 @@ for T in "${TARGETS[@]}"; do
     fi
 
     vpk "$VPK_OS" pack \
-        -u ShopHoa \
+        -u VuaHoa \
         -v "$VERSION" \
         -p "$PUBLISH_DIR" \
         -e "$MAIN_EXE" \
         -o "$RELEASE_DIR" \
-        --packTitle "ShopHoa" \
+        --packTitle "VuaHoa" \
         --runtime "$T" \
         "${ICON_ARGS[@]}"
 
     # Extra Linux installer archive
     if [[ "$T" == "linux-x64" ]]; then
         echo -e "${YELLOW}Tạo gói Linux tar.gz...${NC}"
-        tar -czf "$RELEASE_DIR/ShopHoa-linux.tar.gz" -C "$PUBLISH_DIR" .
+        tar -czf "$RELEASE_DIR/VuaHoa-linux.tar.gz" -C "$PUBLISH_DIR" .
 
         if [[ -f "install.sh" ]]; then
             cp -f install.sh "$RELEASE_DIR/install.sh"
@@ -157,9 +157,9 @@ for T in "${TARGETS[@]}"; do
 
     # Verify package
     if [[ "$T" == "win-x64" ]]; then
-        FULL_PACKAGE="$RELEASE_DIR/ShopHoa-$VERSION-full.nupkg"
+        FULL_PACKAGE="$RELEASE_DIR/VuaHoa-$VERSION-full.nupkg"
     else
-        FULL_PACKAGE="$RELEASE_DIR/ShopHoa-$VERSION-linux-full.nupkg"
+        FULL_PACKAGE="$RELEASE_DIR/VuaHoa-$VERSION-linux-full.nupkg"
     fi
 
     if [[ ! -f "$FULL_PACKAGE" ]]; then

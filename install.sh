@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Script cài đặt tự động 1 lệnh duy nhất cho ShopHoa trên Linux
+# Script cài đặt tự động 1 lệnh duy nhất cho VuaHoa trên Linux
 # Sử dụng: curl -fsSL https://raw.githubusercontent.com/huyminhct2-jpg/PM_Vua_Hoa/main/install.sh | bash
 # ==============================================================================
 
@@ -14,15 +14,15 @@ YELLOW='\033[1;33m'
 NC='\033[0m'
 
 echo -e "${CYAN}======================================================${NC}"
-echo -e "${GREEN}   BẮT ĐẦU CÀI ĐẶT PHẦN MỀM QUẢN LÝ SHOP HOA LINUX   ${NC}"
+echo -e "${GREEN}   BẮT ĐẦU CÀI ĐẶT PHẦN MỀM QUẢN LÝ VỰA HOA LINUX   ${NC}"
 echo -e "${CYAN}======================================================${NC}"
 
 # 1. Cấu hình đường dẫn tải và thư mục cài đặt
 REPO="huyminhct2-jpg/PM_Vua_Hoa"
-RELEASE_URL="https://github.com/${REPO}/releases/latest/download/ShopHoa.AppImage"
-RAW_FALLBACK_URL="https://raw.githubusercontent.com/${REPO}/main/Releases/linux-x64/ShopHoa.AppImage"
-INSTALL_DIR="$HOME/.local/share/shophoa"
-APPIMAGE_PATH="$INSTALL_DIR/ShopHoa.AppImage"
+RELEASE_URL="https://github.com/${REPO}/releases/latest/download/VuaHoa.AppImage"
+RAW_FALLBACK_URL="https://raw.githubusercontent.com/${REPO}/main/Releases/linux-x64/VuaHoa.AppImage"
+INSTALL_DIR="$HOME/.local/share/vuahoa"
+APPIMAGE_PATH="$INSTALL_DIR/VuaHoa.AppImage"
 DESKTOP_DIR="$HOME/.local/share/applications"
 
 # 2. Cài đặt các thư viện đồ họa phụ thuộc nếu dùng Debian / Ubuntu
@@ -47,7 +47,7 @@ fi
 echo -e "\n${YELLOW}[2/4] Đang tải phần mềm (AppImage) từ GitHub...${NC}"
 mkdir -p "$INSTALL_DIR"
 
-TEMP_APP=$(mktemp /tmp/shophoa-XXXXXX.AppImage)
+TEMP_APP=$(mktemp /tmp/vuahoa-XXXXXX.AppImage)
 
 download_file() {
     local url="$1"
@@ -86,9 +86,9 @@ fi
 echo -e "\n${YELLOW}[4/4] Đang tạo biểu tượng khởi chạy trên Desktop và Menu...${NC}"
 mkdir -p "$DESKTOP_DIR"
 
-cat <<EOF > "$DESKTOP_DIR/shophoa.desktop"
+cat <<EOF > "$DESKTOP_DIR/vuahoa.desktop"
 [Desktop Entry]
-Name=Vựa Hoa Nhà Huy
+Name=VuaHoa
 Comment=Phần mềm Quản lý Shop Hoa
 Exec=$APPIMAGE_PATH
 Icon=$ICON_PATH
@@ -98,7 +98,7 @@ Categories=Office;Finance;
 StartupWMClass=ShopHoa
 EOF
 
-chmod +x "$DESKTOP_DIR/shophoa.desktop"
+chmod +x "$DESKTOP_DIR/vuahoa.desktop"
 
 # Thêm icon ra màn hình Desktop nếu thư mục Desktop tồn tại
 USER_DESKTOP=""
@@ -110,19 +110,19 @@ if [ -z "$USER_DESKTOP" ] && [ -d "$HOME/Desktop" ]; then
 fi
 
 if [ -n "$USER_DESKTOP" ] && [ -d "$USER_DESKTOP" ]; then
-    cp "$DESKTOP_DIR/shophoa.desktop" "$USER_DESKTOP/shophoa.desktop"
-    chmod +x "$USER_DESKTOP/shophoa.desktop"
-    gio set "$USER_DESKTOP/shophoa.desktop" metadata::trusted true 2>/dev/null || true
+    cp "$DESKTOP_DIR/vuahoa.desktop" "$USER_DESKTOP/vuahoa.desktop"
+    chmod +x "$USER_DESKTOP/vuahoa.desktop"
+    gio set "$USER_DESKTOP/vuahoa.desktop" metadata::trusted true 2>/dev/null || true
 fi
 
-# Tạo shortcut lệnh ngoài Terminal (chạy trực tiếp bằng gõ 'shophoa')
+# Tạo shortcut lệnh ngoài Terminal (chạy trực tiếp bằng gõ 'vuahoa')
 if [ -d "$HOME/.local/bin" ]; then
     mkdir -p "$HOME/.local/bin"
-    ln -sf "$APPIMAGE_PATH" "$HOME/.local/bin/shophoa"
+    ln -sf "$APPIMAGE_PATH" "$HOME/.local/bin/vuahoa"
 fi
 
 echo -e "\n${GREEN}======================================================${NC}"
-echo -e "${GREEN}    CÀI ĐẶT THÀNH CÔNG PHẦN MỀM SHOP HOA TRÊN LINUX!  ${NC}"
+echo -e "${GREEN}    CÀI ĐẶT THÀNH CÔNG PHẦN MỀM VỰA HOA TRÊN LINUX!  ${NC}"
 echo -e "${GREEN}======================================================${NC}"
 echo -e "👉 Bạn có thể mở ứng dụng ngay từ ${CYAN}Menu Ứng dụng (Application Launcher)${NC}."
 echo -e "👉 Hoặc mở bằng lệnh Terminal: ${CYAN}$APPIMAGE_PATH${NC}\n"

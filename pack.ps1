@@ -136,26 +136,26 @@ foreach ($t in $targetsToBuild) {
             $iconArgs = @("-i", "Assets/logo.ico")
         }
 
-        vpk pack -u ShopHoa -v $Version -p $publishDir -e "ShopHoa.exe" -o $releaseDir --packTitle "ShopHoa" --runtime $t @iconArgs
+        vpk pack -u VuaHoa -v $Version -p $publishDir -e "ShopHoa.exe" -o $releaseDir --packTitle "VuaHoa" --runtime $t @iconArgs
 
         if ($LASTEXITCODE -ne 0) {
             Write-Error "Dong goi Velopack Windows that bai!"
             exit 1
         }
-        Write-Host "-> Thanh cong bo cai Windows: $releaseDir/ShopHoa-win-Setup.exe" -ForegroundColor Green
+        Write-Host "-> Thanh cong bo cai Windows: $releaseDir/VuaHoa-win-Setup.exe" -ForegroundColor Green
     } elseif ($t -eq "linux-x64") {
-        Write-Host "Dang tao goi ShopHoa-linux.tar.gz phuc vu cai dat 1 dong..." -ForegroundColor Yellow
-        tar -czf "$releaseDir/ShopHoa-linux.tar.gz" -C $publishDir .
+        Write-Host "Dang tao goi VuaHoa-linux.tar.gz phuc vu cai dat 1 dong..." -ForegroundColor Yellow
+        tar -czf "$releaseDir/VuaHoa-linux.tar.gz" -C $publishDir .
         Copy-Item "install.sh" "$releaseDir/install.sh" -Force -ErrorAction SilentlyContinue
-        Write-Host "-> Thanh cong bo cai Linux: $releaseDir/ShopHoa-linux.tar.gz va install.sh" -ForegroundColor Green
+        Write-Host "-> Thanh cong bo cai Linux: $releaseDir/VuaHoa-linux.tar.gz va install.sh" -ForegroundColor Green
 
         $linuxIcon = if (Test-Path "Assets/LOGO_APP.png") { "Assets/LOGO_APP.png" } elseif (Test-Path "Assets/logo.png") { "Assets/logo.png" } else { "" }
         $linuxIconArgs = if ($linuxIcon) { @("-i", $linuxIcon) } else { @() }
 
         Write-Host "Dang thu tao AppImage bang Velopack qua chi thi [linux]..." -ForegroundColor Yellow
-        & vpk "[linux]" pack -u ShopHoa -v $Version -p $publishDir -e "ShopHoa" -o $releaseDir --packTitle "ShopHoa" --runtime $t @linuxIconArgs
+        & vpk "[linux]" pack -u VuaHoa -v $Version -p $publishDir -e "ShopHoa" -o $releaseDir --packTitle "VuaHoa" --runtime $t @linuxIconArgs
         if ($LASTEXITCODE -ne 0) {
-            Write-Host "Chu y: Velopack AppImage khong the build tren Windows (can squashfs). Goi ShopHoa-linux.tar.gz da du de cai dat may khach!" -ForegroundColor Yellow
+            Write-Host "Chu y: Velopack AppImage khong the build tren Windows (can squashfs). Goi VuaHoa-linux.tar.gz da du de cai dat may khach!" -ForegroundColor Yellow
         }
     }
 }
@@ -164,9 +164,9 @@ Write-Host "`n======================================================" -Foregroun
 Write-Host "       TAT CA DONG GOI DA HOAN TAT THANH CONG!        " -ForegroundColor Green
 Write-Host "======================================================" -ForegroundColor Green
 if ($targetsToBuild -contains "win-x64") {
-    Write-Host "- Windows installer: Releases/win-x64/ShopHoa-win-Setup.exe" -ForegroundColor Cyan
+    Write-Host "- Windows installer: Releases/win-x64/VuaHoa-win-Setup.exe" -ForegroundColor Cyan
 }
 if ($targetsToBuild -contains "linux-x64") {
-    Write-Host "- Linux package:     Releases/linux-x64/ShopHoa-linux.tar.gz" -ForegroundColor Cyan
+    Write-Host "- Linux package:     Releases/linux-x64/VuaHoa-linux.tar.gz" -ForegroundColor Cyan
 }
 Write-Host ""

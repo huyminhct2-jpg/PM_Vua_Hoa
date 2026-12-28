@@ -20,7 +20,7 @@ internal sealed class Program
         {
             try
             {
-                var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ShopHoa");
+                var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VuaHoa");
                 Directory.CreateDirectory(dir);
                 File.WriteAllText(Path.Combine(dir, "crash.log"), DateTime.Now + Environment.NewLine + ex.ToString());
             }

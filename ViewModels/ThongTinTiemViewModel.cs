@@ -670,7 +670,7 @@ public sealed partial class ThongTinTiemViewModel : ObservableObject
             };
 
             var html = HoaDonPrintService.TaoHtml(receipt);
-            var thuMuc = Path.Combine(Path.GetTempPath(), "ShopHoa", "HoaDon");
+            var thuMuc = Path.Combine(Path.GetTempPath(), "VuaHoa", "HoaDon");
             Directory.CreateDirectory(thuMuc);
             var duongDan = Path.Combine(thuMuc, "xem-truoc-hoa-don.html");
 
