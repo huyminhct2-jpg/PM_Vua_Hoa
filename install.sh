@@ -20,7 +20,7 @@ echo -e "${CYAN}======================================================${NC}"
 # 1. Cấu hình đường dẫn tải và thư mục cài đặt
 REPO="huyminhct2-jpg/PM_Vua_Hoa"
 RELEASE_URL="https://github.com/${REPO}/releases/latest/download/VuaHoa.AppImage"
-RAW_FALLBACK_URL="https://raw.githubusercontent.com/${REPO}/main/Releases/linux-x64/VuaHoa.AppImage"
+RAW_FALLBACK_URL="https://github.com/${REPO}/releases/download/v1.3.0/VuaHoa.AppImage"
 INSTALL_DIR="$HOME/.local/share/vuahoa"
 APPIMAGE_PATH="$INSTALL_DIR/VuaHoa.AppImage"
 DESKTOP_DIR="$HOME/.local/share/applications"
