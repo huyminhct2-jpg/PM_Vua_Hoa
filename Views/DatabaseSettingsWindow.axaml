@@ -477,12 +477,11 @@
                                Margin="0,13,0,2"/>
 
                     <ComboBox SelectedValue="{Binding SslMode}"
-                              SelectedValueBinding="{Binding}"
                               MinHeight="46">
 
-                        <ComboBoxItem Content="None"/>
-                        <ComboBoxItem Content="Preferred"/>
-                        <ComboBoxItem Content="Required"/>
+                        <x:String>None</x:String>
+                        <x:String>Preferred</x:String>
+                        <x:String>Required</x:String>
 
                     </ComboBox>
 
