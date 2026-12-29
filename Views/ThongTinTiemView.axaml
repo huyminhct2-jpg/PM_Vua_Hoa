@@ -165,7 +165,7 @@
                 <TextBlock Classes="ttLabel" Text="Số điện thoại" />
                 <TextBox Classes="ttInput" Text="{Binding SoDienThoai, Mode=TwoWay}"
                   IsEnabled="{Binding CanChinhSua}"
-                  Watermark="0357 886 765" />
+                  Watermark="0376 879 468 - 0357 886 765" />
               </StackPanel>
 
               <StackPanel Spacing="5">

@@ -45,7 +45,7 @@ internal static class BaoCaoCongNoKhachHangVerifier
 
         var detail = workbook.Worksheets.Worksheet("KH001");
         if (detail.Cell(3, 1).Value.ToString() != "Địa chỉ: 101 đường Trần Bình Trọng, NK, TPCT"
-            || detail.Cell(4, 1).Value.ToString() != "Điện thoại: 0357 886 765")
+            || detail.Cell(4, 1).Value.ToString() != "Điện thoại: 0376 879 468 - 0357 886 765")
         {
             return Fail("Thông tin cửa hàng chưa được đặt đúng tại A1-A4.");
         }

@@ -104,8 +104,8 @@ public sealed partial class ThongTinTiem : ObservableObject
     {
         TenTiem = "Vựa Hoa Nhà Huy",
         DiaChi = "101 đường Trần Bình Trọng, NK, TPCT",
-        SoDienThoai = "0357 886 765",
-        Zalo = "0376 879 469",
+        SoDienThoai = "0376 879 468 - 0357 886 765",
+        Zalo = "0376 879 468",
         Facebook = "Vựa Hoa Nhà Huy Cần Thơ",
         TenNganHang = "Techcombank",
         SoTaiKhoan = "9376 8794 68",
@@ -161,7 +161,16 @@ public sealed partial class ThongTinTiem : ObservableObject
                 return "";
 
             if (sdt.Length > 0 && zalo.Length > 0)
+            {
+                // SĐT có thể đã chứa luôn số Zalo (vd: "0376 879 468 - 0357 886 765")
+                // thì không in lặp lại số Zalo lần nữa.
+                static string ChiSo(string x) => new(x.Where(char.IsDigit).ToArray());
+                var soZalo = ChiSo(zalo);
+                if (soZalo.Length > 0 && ChiSo(sdt).Contains(soZalo))
+                    return $"Sđt/zalo: {sdt}";
+
                 return $"Sđt/zalo: {sdt} - {zalo}";
+            }
 
             return sdt.Length > 0 ? $"Sđt: {sdt}" : $"Zalo: {zalo}";
         }
