@@ -816,6 +816,20 @@ public sealed partial class DatabaseService
         if (soDuDauKyTuSoCai != 0m)
         {
             duLieu.SoDuNoDauKy = soDuDauKyTuSoCai;
+
+            // Dòng đầu kỳ (GHI_NO_DAU_KY) ghi tổng nợ KiotViet tại mốc chốt, tức hoá đơn và
+            // phiếu thu nhập từ file KiotViet đã nằm trong số đó. Dựng lại dòng thời gian mà
+            // cộng thêm các chứng từ import đó nữa thì nợ bị tính hai lần; phải trừ phần phát
+            // sinh ròng của dữ liệu import trước khi cộng lại toàn bộ chứng từ (giống nhánh
+            // không có dòng đầu kỳ bên dưới).
+            if (khach.CoDuLieuKiotViet
+                && Math.Abs(soDuDauKyTuSoCai - khach.NoCanThuHienTai) < 0.005m
+                && hoaDons.Any(x => !x.DoanhSoDaGhiNhan))
+            {
+                var tongPhieuQuyImport = phieuQuyDocLap.Sum(x => x.SoTienThanhToan);
+                var netTuDuLieuImport = tongNetImport - tongPhieuQuyImport;
+                duLieu.SoDuNoDauKy = soDuDauKyTuSoCai - netTuDuLieuImport;
+            }
         }
         else if (khach.CoDuLieuKiotViet && khach.NoCanThuHienTai > 0m)
         {
