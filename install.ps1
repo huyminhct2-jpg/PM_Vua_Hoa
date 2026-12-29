@@ -11,7 +11,7 @@ Write-Host "======================================================" -ForegroundC
 
 $repo = "huyminhct2-jpg/PM_Vua_Hoa"
 $releaseUrl = "https://github.com/$repo/releases/latest/download/VuaHoa-win-Setup.exe"
-$rawFallbackUrl = "https://github.com/$repo/releases/download/v1.3.1/VuaHoa-win-Setup.exe"
+$rawFallbackUrl = "https://github.com/$repo/releases/download/v1.3.2/VuaHoa-win-Setup.exe"
 
 $tempExe = Join-Path $env:TEMP "VuaHoa-win-Setup.exe"
 if (Test-Path $tempExe) {
