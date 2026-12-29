@@ -3521,8 +3521,36 @@ public sealed partial class DatabaseService
         var tongBanTruTraSnapshot =
             $"{tongBanSnapshot} - {TongTienTraHangSql(idExpression, coBangTraHang)}";
 
+        var coSoCaiCongNo = $"""
+            EXISTS (
+                SELECT 1
+                FROM lich_su_cong_no_khach_hang lgx
+                WHERE lgx.khach_hang_id = {idExpression}
+            )
+            """;
+
+        var coDongDauKySoCai = $"""
+            EXISTS (
+                SELECT 1
+                FROM lich_su_cong_no_khach_hang lsd
+                WHERE lsd.khach_hang_id = {idExpression}
+                  AND (lsd.loai_giao_dich IN ('GHI_NO_DAU_KY', 'SO_DU_DAU_KY')
+                       OR UPPER(COALESCE(lsd.loai_giao_dich, '')) = 'GHI_NO'
+                       OR COALESCE(lsd.ghi_chu, '') LIKE 'Số dư công nợ đầu kỳ%')
+            )
+            """;
+
+        // Khách đã có sổ cái từ 01/12/2026 (sau mốc chốt nợ KiotViet 30/11/2026) nhưng
+        // sổ cái chưa có dòng số dư đầu kỳ thì phải cộng nợ gốc no_can_thu_hien_tai,
+        // nếu không "Nợ hiện tại" sẽ hụt đúng phần nợ gốc 30/11.
+        var noDauKyChuaVaoSoCai = $"""
+            (CASE WHEN {coSoCaiCongNo} AND NOT {coDongDauKySoCai}
+                  THEN COALESCE(kh.no_can_thu_hien_tai, 0)
+                  ELSE 0 END)
+            """;
+
         return (
-            $"CASE WHEN {coSnapshot} THEN {noSnapshot} ELSE (CASE WHEN {coHoaDonNoiBo} THEN {tienNoiBo} WHEN (kh.co_du_lieu_kiotviet = 1 OR COALESCE(kh.no_can_thu_hien_tai, 0) <> 0) THEN (COALESCE(kh.no_can_thu_hien_tai, 0) + {tienNoiBo}) ELSE {tienNoiBo} END - COALESCE(kh.so_du_tra_truoc, 0)) END",
+            $"CASE WHEN {coSnapshot} THEN {noSnapshot} ELSE (CASE WHEN {coHoaDonNoiBo} THEN ({tienNoiBo} + {noDauKyChuaVaoSoCai}) WHEN (kh.co_du_lieu_kiotviet = 1 OR COALESCE(kh.no_can_thu_hien_tai, 0) <> 0) THEN (COALESCE(kh.no_can_thu_hien_tai, 0) + {tienNoiBo}) ELSE {tienNoiBo} END - COALESCE(kh.so_du_tra_truoc, 0)) END",
             $"CASE WHEN {coSnapshot} THEN {tongBanSnapshot} WHEN {coHoaDonNoiBo} THEN {tienBanNoiBo} WHEN (kh.co_du_lieu_kiotviet = 1 OR COALESCE(kh.tong_ban, 0) > 0) THEN COALESCE(kh.tong_ban, 0) ELSE 0 END",
             $"CASE WHEN {coSnapshot} THEN {tongBanTruTraSnapshot} WHEN {coHoaDonNoiBo} THEN {tienBanTruTraNoiBo} WHEN (kh.co_du_lieu_kiotviet = 1 OR COALESCE(kh.tong_ban_tru_tra_hang, 0) > 0) THEN COALESCE(kh.tong_ban_tru_tra_hang, 0) ELSE 0 END");
     }
