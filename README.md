@@ -12,6 +12,12 @@ Phần mềm quản lý shop hoa đa nền tảng Windows + Linux.
 - MySqlConnector
 - MariaDB/MySQL
 
+## Ghi chú phiên bản
+
+`<Version>` trong `ShopHoa.csproj` là số phiên bản **kế tiếp** đang phát triển (mở bằng Visual Studio / `dotnet run` thấy số này).
+Lúc phát hành, `pack.sh -Version x.y.z` truyền số thật vào build, nên số trong csproj không ảnh hưởng bản phát hành.
+Phát hành xong thì nâng `<Version>` trong csproj lên số kế tiếp.
+
 ## 1. Chuẩn bị
 
 Cài .NET 10 SDK và VSCode.

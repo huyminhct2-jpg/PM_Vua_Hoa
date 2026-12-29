@@ -162,6 +162,24 @@ public sealed class UsersController : ControllerBase
 
         await using var conn = await _db.CreateConnectionAsync();
 
+        if (!User.IsInRole("QUAN_TRI"))
+        {
+            var laQuanTri = await conn.ExecuteScalarAsync<int>(
+                "SELECT COUNT(*) FROM nguoi_dung_vai_tro ndvt JOIN vai_tro vt ON vt.id = ndvt.vai_tro_id WHERE ndvt.nguoi_dung_id = @Id AND vt.ma_vai_tro = 'QUAN_TRI';",
+                new { Id = id });
+            if (laQuanTri > 0)
+                return Forbid();
+
+            if (request.VaiTroIds.Count > 0)
+            {
+                var ganQuanTri = await conn.ExecuteScalarAsync<int>(
+                    "SELECT COUNT(*) FROM vai_tro WHERE id IN @Ids AND ma_vai_tro = 'QUAN_TRI';",
+                    new { Ids = request.VaiTroIds });
+                if (ganQuanTri > 0)
+                    return Forbid();
+            }
+        }
+
         const string updateSql = """
             UPDATE nguoi_dung
             SET

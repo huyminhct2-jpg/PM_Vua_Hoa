@@ -16081,9 +16081,84 @@ public sealed partial class DatabaseService
         }
     }
 
+
+    /// <summary>Chặn tài khoản không phải QUAN_TRI tác động (sửa, phân quyền, đặt lại mật khẩu...) tài khoản QUAN_TRI.</summary>
+    private async Task ChanTacDongQuanTriAsync(uint targetUserId, string hanhDong)
+    {
+        if (Quyen.IsAdmin(Session.CurrentUser))
+        {
+            return;
+        }
+
+        if (await IsQuanTriAsync(targetUserId))
+        {
+            throw new UnauthorizedAccessException($"Chỉ tài khoản Quản trị hệ thống mới được {hanhDong} tài khoản quản trị.");
+        }
+    }
+
+    /// <summary>Chặn cấp quyền vượt mức: người không phải QUAN_TRI chỉ được cấp quyền mà chính họ đang có.</summary>
+    private async Task ChanCapQuyenVuotMucAsync(IEnumerable<uint> permissionIds)
+    {
+        if (Quyen.IsAdmin(Session.CurrentUser))
+        {
+            return;
+        }
+
+        var ids = permissionIds.Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
+        var thieu = new List<string>();
+        await using var connection = await OpenAsync();
+        var rows = await connection.QueryAsync<(string MaQuyen, string TenQuyen)>(
+            "SELECT ma_quyen AS MaQuyen, ten_quyen AS TenQuyen FROM quyen WHERE id IN @Ids",
+            new { Ids = ids });
+        foreach (var row in rows)
+        {
+            if (!Session.HasPermission(row.MaQuyen))
+            {
+                thieu.Add(row.TenQuyen);
+            }
+        }
+
+        if (thieu.Count > 0)
+        {
+            throw new UnauthorizedAccessException(
+                "Bạn không thể cấp quyền mà chính bạn không có: " + string.Join(", ", thieu.Take(5)));
+        }
+    }
+
+    /// <summary>Chặn gán vai trò QUAN_TRI cho tài khoản khác nếu người thao tác không phải QUAN_TRI.</summary>
+    private async Task ChanGanVaiTroQuanTriAsync(IEnumerable<uint> roleIds)
+    {
+        if (Quyen.IsAdmin(Session.CurrentUser))
+        {
+            return;
+        }
+
+        var ids = roleIds.Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
+        await using var connection = await OpenAsync();
+        var co = await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM vai_tro WHERE id IN @Ids AND ma_vai_tro = @MaVaiTro",
+            new { Ids = ids, MaVaiTro = Quyen.QuanTri });
+        if (co > 0)
+        {
+            throw new UnauthorizedAccessException("Chỉ tài khoản Quản trị hệ thống mới được gán vai trò Quản trị hệ thống.");
+        }
+    }
+
     public async Task SaveUserPermissionsAsync(uint userId, IEnumerable<uint> permissionIds, uint? actorId = null)
     {
         Quyen.RequirePermission(Session.CurrentUser, PermissionKeys.UsersAssignPermission, "Bạn không có quyền phân quyền tài khoản.");
+        await ChanTacDongQuanTriAsync(userId, "phân quyền");
+        await ChanCapQuyenVuotMucAsync(permissionIds);
         await EnsureAuditTableAsync();
         await using var connection = await OpenAsync();
         var distinctPermIds = permissionIds.Distinct().ToList();
@@ -16141,6 +16216,11 @@ public sealed partial class DatabaseService
     public async Task SaveRolePermissionsAsync(uint roleId, IEnumerable<uint> permissionIds, uint? actorId = null)
     {
         Quyen.RequirePermission(Session.CurrentUser, PermissionKeys.UsersAssignPermission, "Bạn không có quyền phân quyền vai trò.");
+        if (!Quyen.IsAdmin(Session.CurrentUser))
+        {
+            throw new UnauthorizedAccessException("Chỉ tài khoản Quản trị hệ thống mới được sửa quyền của vai trò.");
+        }
+
         await EnsureAuditTableAsync();
         await using var connection = await OpenAsync();
         var distinctPermIds = permissionIds.Distinct().ToList();
@@ -16185,6 +16265,8 @@ public sealed partial class DatabaseService
     public async Task<uint> CreateUserAsync(UserCreateDto dto, uint? actorId = null)
     {
         Quyen.RequirePermission(Session.CurrentUser, PermissionKeys.UsersCreate, "Bạn không có quyền tạo tài khoản.");
+        await ChanGanVaiTroQuanTriAsync(dto.RoleIds);
+        await ChanCapQuyenVuotMucAsync(dto.PermissionIds);
         await EnsureAuditTableAsync();
         await using var connection = await OpenAsync();
         await using var tx = await connection.BeginTransactionAsync();
@@ -16247,6 +16329,9 @@ public sealed partial class DatabaseService
     public async Task UpdateUserAsync(UserEditDto dto, uint? actorId = null)
     {
         Quyen.RequirePermission(Session.CurrentUser, PermissionKeys.UsersEdit, "Bạn không có quyền sửa tài khoản.");
+        await ChanTacDongQuanTriAsync(dto.Id, "sửa");
+        await ChanGanVaiTroQuanTriAsync(dto.RoleIds);
+        await ChanCapQuyenVuotMucAsync(dto.PermissionIds);
 
         // Không cho bỏ vai trò QUAN_TRI của chính mình hoặc của tài khoản Admin khác.
         if (dto.Id == Session.CurrentUser?.Id && await IsQuanTriAsync(dto.Id))
@@ -16455,6 +16540,7 @@ public sealed partial class DatabaseService
     public async Task UnlockUserAsync(uint userId, uint? actorId = null)
     {
         Quyen.RequirePermission(Session.CurrentUser, PermissionKeys.UsersUnlock, "Bạn không có quyền mở khóa tài khoản.");
+        await BaoVeQuanTriAsync(userId, "mở khóa");
         await using var connection = await OpenAsync();
         var taiKhoan = await LayTenTaiKhoanAsync(connection, userId);
         await connection.ExecuteAsync("UPDATE nguoi_dung SET trang_thai = 1, ngay_cap_nhat = NOW() WHERE id = @Id", new { Id = userId });
@@ -16516,6 +16602,7 @@ public sealed partial class DatabaseService
     public async Task ResetPasswordAsync(uint userId, string newPassword, uint? actorId = null)
     {
         Quyen.RequirePermission(Session.CurrentUser, PermissionKeys.UsersResetPassword, "Bạn không có quyền đặt lại mật khẩu.");
+        await BaoVeQuanTriAsync(userId, "đặt lại mật khẩu của");
         if (string.IsNullOrWhiteSpace(newPassword)) throw new ArgumentException("Mật khẩu không được để trống");
         await using var connection = await OpenAsync();
         var taiKhoan = await LayTenTaiKhoanAsync(connection, userId);
