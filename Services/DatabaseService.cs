@@ -3549,10 +3549,43 @@ public sealed partial class DatabaseService
                   ELSE 0 END)
             """;
 
+        // Tổng bán nhập từ file KiotViet (kh.tong_ban) là số luỹ kế tới ngày nhập.
+        // Hoá đơn nội bộ (doanh_so_da_ghi_nhan = 1) tạo SAU mốc ngay_nhap_excel chưa
+        // nằm trong số đó nên phải cộng thêm; hoá đơn tạo trước mốc đã nằm sẵn trong
+        // tổng KiotViet, cộng nữa là trùng. Khách chưa từng nhập KiotViet thì cộng hết.
+        var tienBanNoiBoSauNhapExcel = $"""
+            COALESCE(
+                (
+                    SELECT SUM(hbn.khach_can_tra)
+                    FROM hoa_don_ban_hang hbn
+                    WHERE hbn.khach_hang_id = {idExpression}
+                      AND hbn.trang_thai_hoa_don = 'HOAN_THANH'
+                      AND hbn.doanh_so_da_ghi_nhan = 1
+                      AND (kh.ngay_nhap_excel IS NULL OR hbn.thoi_gian_ban > kh.ngay_nhap_excel)
+                ),
+                0
+            )
+            """;
+
+        var traHangSauNhapExcel = coBangTraHang
+            ? $"""
+               COALESCE(
+                   (
+                       SELECT SUM(ptn.tong_tien_tra)
+                       FROM phieu_tra_hang ptn
+                       WHERE ptn.khach_hang_id = {idExpression}
+                         AND ptn.trang_thai = 'HOAN_THANH'
+                         AND (kh.ngay_nhap_excel IS NULL OR ptn.thoi_gian_tra > kh.ngay_nhap_excel)
+                   ),
+                   0
+               )
+               """
+            : "0";
+
         return (
             $"CASE WHEN {coSnapshot} THEN {noSnapshot} ELSE (CASE WHEN {coHoaDonNoiBo} THEN ({tienNoiBo} + {noDauKyChuaVaoSoCai}) WHEN (kh.co_du_lieu_kiotviet = 1 OR COALESCE(kh.no_can_thu_hien_tai, 0) <> 0) THEN (COALESCE(kh.no_can_thu_hien_tai, 0) + {tienNoiBo}) ELSE {tienNoiBo} END - COALESCE(kh.so_du_tra_truoc, 0)) END",
-            $"CASE WHEN {coSnapshot} THEN {tongBanSnapshot} WHEN {coHoaDonNoiBo} THEN {tienBanNoiBo} WHEN (kh.co_du_lieu_kiotviet = 1 OR COALESCE(kh.tong_ban, 0) > 0) THEN COALESCE(kh.tong_ban, 0) ELSE 0 END",
-            $"CASE WHEN {coSnapshot} THEN {tongBanTruTraSnapshot} WHEN {coHoaDonNoiBo} THEN {tienBanTruTraNoiBo} WHEN (kh.co_du_lieu_kiotviet = 1 OR COALESCE(kh.tong_ban_tru_tra_hang, 0) > 0) THEN COALESCE(kh.tong_ban_tru_tra_hang, 0) ELSE 0 END");
+            $"CASE WHEN {coSnapshot} THEN {tongBanSnapshot} WHEN (kh.co_du_lieu_kiotviet = 1 OR COALESCE(kh.tong_ban, 0) > 0 OR COALESCE(kh.tong_ban_tru_tra_hang, 0) > 0) THEN COALESCE(kh.tong_ban, 0) + {tienBanNoiBoSauNhapExcel} WHEN {coHoaDonNoiBo} THEN {tienBanNoiBo} ELSE 0 END",
+            $"CASE WHEN {coSnapshot} THEN {tongBanTruTraSnapshot} WHEN (kh.co_du_lieu_kiotviet = 1 OR COALESCE(kh.tong_ban, 0) > 0 OR COALESCE(kh.tong_ban_tru_tra_hang, 0) > 0) THEN COALESCE(kh.tong_ban_tru_tra_hang, 0) + {tienBanNoiBoSauNhapExcel} - {traHangSauNhapExcel} WHEN {coHoaDonNoiBo} THEN {tienBanTruTraNoiBo} ELSE 0 END");
     }
 
     /// <summary>
