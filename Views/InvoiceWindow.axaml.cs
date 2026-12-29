@@ -397,6 +397,15 @@ public partial class InvoiceWindow : Window
         if (DataContext is not HoaDonBanHangReceipt receipt)
             return;
 
+        // Windows: in thẳng ra máy in mặc định bằng GDI+ (chữ đen, sắc, một bước).
+        // Thất bại hoặc không phải Windows thì mới mở bản HTML như cũ.
+        if (HoaDonInTrucTiep.CoHoTro && HoaDonInTrucTiep.In(receipt, out _))
+        {
+            PrintStatus.Text = "Đã gửi lệnh in.";
+            PrintStatus.IsVisible = true;
+            return;
+        }
+
         try
         {
             var duongDan = HoaDonPrintService.LuuFileTam(receipt);
