@@ -3792,7 +3792,7 @@ public sealed partial class DatabaseService
     /// Sinh mệnh đề WHERE cho bộ lọc nâng cao của danh sách khách hàng.
     /// Tất cả điều kiện đều tham số hóa và đẩy xuống MySQL xử lý.
     /// </summary>
-    private static string TaoDieuKienKhachHangNangCao(BoLocKhachHang loc, string bieuThucTongBan)
+    private static string TaoDieuKienKhachHangNangCao(BoLocKhachHang loc, string bieuThucTongBan, string bieuThucNoHienTai)
     {
         var dieuKien = new StringBuilder();
 
@@ -3840,6 +3840,23 @@ public sealed partial class DatabaseService
         dieuKien.Append($" AND (@TongBanTu IS NULL OR COALESCE({nguonTongBan}, 0) >= @TongBanTu)");
         dieuKien.Append($" AND (@TongBanDen IS NULL OR COALESCE({nguonTongBan}, 0) <= @TongBanDen)");
 
+        // Thời gian tạo khách hàng (ngay_tao): đến ngày tính hết ngày 23:59:59.
+        dieuKien.Append(" AND (@ThoiGianTu IS NULL OR kh.ngay_tao >= @ThoiGianTu)");
+        dieuKien.Append(" AND (@ThoiGianDen IS NULL OR kh.ngay_tao < DATE_ADD(@ThoiGianDen, INTERVAL 1 DAY))");
+
+        // Nợ hiện tại: dùng đúng biểu thức nợ đang hiển thị trên bảng.
+        dieuKien.Append($" AND (@NoHienTaiTu IS NULL OR COALESCE({bieuThucNoHienTai}, 0) >= @NoHienTaiTu)");
+        dieuKien.Append($" AND (@NoHienTaiDen IS NULL OR COALESCE({bieuThucNoHienTai}, 0) <= @NoHienTaiDen)");
+
+        // Khu vực giao hàng: so theo tỉnh/thành và quận/huyện. Dữ liệu nhập từ
+        // KiotViet có thể nằm ở cột khu_vuc_giao_hang (dạng "Tỉnh - Huyện") nên so cả cột đó.
+        dieuKien.Append(
+            " AND (@TinhThanh = '' OR TRIM(COALESCE(kh.tinh_thanh, '')) = @TinhThanh"
+            + " OR TRIM(COALESCE(kh.khu_vuc_giao_hang, '')) LIKE CONCAT('%', @TinhThanh, '%'))");
+        dieuKien.Append(
+            " AND (@QuanHuyen = '' OR TRIM(COALESCE(kh.quan_huyen, '')) = @QuanHuyen"
+            + " OR TRIM(COALESCE(kh.khu_vuc_giao_hang, '')) LIKE CONCAT('%', @QuanHuyen, '%'))");
+
         return dieuKien.ToString();
     }
 
@@ -3858,6 +3875,40 @@ public sealed partial class DatabaseService
               AND TRIM(nguoi_tao_ten) <> ''
             ORDER BY 1;
             """);
+
+        return rows.AsList();
+    }
+
+    /// <summary>Lấy danh sách tỉnh/thành phố đang có trong khách hàng để lọc khu vực giao hàng.</summary>
+    public async Task<IReadOnlyList<string>> GetKhachHangTinhThanhListAsync()
+    {
+        await using var connection = await OpenAsync();
+
+        var rows = await connection.QueryAsync<string>("""
+            SELECT DISTINCT TRIM(tinh_thanh)
+            FROM khach_hang
+            WHERE tinh_thanh IS NOT NULL
+              AND TRIM(tinh_thanh) <> ''
+            ORDER BY 1;
+            """);
+
+        return rows.AsList();
+    }
+
+    /// <summary>Lấy danh sách quận/huyện đang có trong khách hàng, lọc theo tỉnh/thành nếu có.</summary>
+    public async Task<IReadOnlyList<string>> GetKhachHangQuanHuyenListAsync(string? tinhThanh)
+    {
+        await using var connection = await OpenAsync();
+
+        var rows = await connection.QueryAsync<string>("""
+            SELECT DISTINCT TRIM(quan_huyen)
+            FROM khach_hang
+            WHERE quan_huyen IS NOT NULL
+              AND TRIM(quan_huyen) <> ''
+              AND (@TinhThanh = '' OR TRIM(COALESCE(tinh_thanh, '')) = @TinhThanh)
+            ORDER BY 1;
+            """,
+            new { TinhThanh = (tinhThanh ?? "").Trim() });
 
         return rows.AsList();
     }
@@ -3914,7 +3965,7 @@ public sealed partial class DatabaseService
         // Bộ lọc nâng cao: người tạo, loại khách hàng, giới tính, sinh nhật,
         // ngày giao dịch cuối, khoảng tổng bán (có thể theo khoảng thời gian).
         var boLocKhachHang = boLoc ?? new BoLocKhachHang();
-        var dieuKienNangCao = TaoDieuKienKhachHangNangCao(boLocKhachHang, tienKhachHang.TongBan);
+        var dieuKienNangCao = TaoDieuKienKhachHangNangCao(boLocKhachHang, tienKhachHang.TongBan, noHienTai);
 
         var countSql = $"""
         SELECT COUNT(*)
@@ -4017,7 +4068,13 @@ public sealed partial class DatabaseService
             TongBanTu = boLocKhachHang.TongBanTu,
             TongBanDen = boLocKhachHang.TongBanDen,
             TongBanTuNgay = boLocKhachHang.TongBanTuNgay,
-            TongBanDenNgay = boLocKhachHang.TongBanDenNgay
+            TongBanDenNgay = boLocKhachHang.TongBanDenNgay,
+            ThoiGianTu = boLocKhachHang.ThoiGianTu,
+            ThoiGianDen = boLocKhachHang.ThoiGianDen,
+            NoHienTaiTu = boLocKhachHang.NoHienTaiTu,
+            NoHienTaiDen = boLocKhachHang.NoHienTaiDen,
+            TinhThanh = (boLocKhachHang.TinhThanh ?? "").Trim(),
+            QuanHuyen = (boLocKhachHang.QuanHuyen ?? "").Trim()
         };
 
         var tongSoBanGhi = await connection.ExecuteScalarAsync<int>(countSql, parameters);

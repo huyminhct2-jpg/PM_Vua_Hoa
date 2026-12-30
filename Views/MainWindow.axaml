@@ -3161,6 +3161,34 @@
                       <ScrollViewer MaxHeight="660" VerticalScrollBarVisibility="Auto">
                         <StackPanel Spacing="10" Margin="0,0,6,0">
 
+                          <!-- THỜI GIAN TẠO KHÁCH HÀNG -->
+                          <TextBlock Text="Thời gian" FontSize="12"
+                            FontWeight="SemiBold" Foreground="#163F38" />
+                          <StackPanel Spacing="2">
+                            <RadioButton GroupName="CustomerThoiGian"
+                              Content="Toàn thời gian" FontSize="13" Padding="0,5"
+                              IsChecked="{Binding CustomerThoiGianFilter, Mode=TwoWay, Converter={StaticResource LuaChonRadioConverter}, ConverterParameter=toanthoigian}" />
+                            <RadioButton GroupName="CustomerThoiGian"
+                              Content="Tùy chỉnh" FontSize="13" Padding="0,5"
+                              IsChecked="{Binding CustomerThoiGianFilter, Mode=TwoWay, Converter={StaticResource LuaChonRadioConverter}, ConverterParameter=tuychinh}" />
+                          </StackPanel>
+                          <Border IsVisible="{Binding IsCustomerThoiGianCustom}"
+                            Background="#FFFFFF" BorderBrush="#D9EAE4" BorderThickness="1"
+                            CornerRadius="8" Padding="8">
+                            <StackPanel Spacing="6">
+                              <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="6">
+                                <controls:DateEntryBox Height="34" Watermark="Từ ngày"
+                                  Value="{Binding CustomerThoiGianTu, Mode=TwoWay}" />
+                                <TextBlock Grid.Column="1" Text="–" VerticalAlignment="Center"
+                                  Foreground="#61736E" />
+                                <controls:DateEntryBox Grid.Column="2" Height="34" Watermark="Đến ngày"
+                                  Value="{Binding CustomerThoiGianDen, Mode=TwoWay}" />
+                              </Grid>
+                              <TextBlock Text="Lọc theo ngày tạo khách hàng."
+                                FontSize="11" Foreground="#61736E" TextWrapping="Wrap" />
+                            </StackPanel>
+                          </Border>
+
                           <!-- NGƯỜI TẠO -->
                           <TextBlock Text="Người tạo" FontSize="12"
                             FontWeight="SemiBold" Foreground="#163F38" />
@@ -3306,6 +3334,34 @@
 
                           <Rectangle Height="1" Fill="#D9EAE4" />
 
+                          <!-- NỢ HIỆN TẠI -->
+                          <TextBlock Text="Nợ hiện tại" FontSize="12"
+                            FontWeight="SemiBold" Foreground="#163F38" />
+                          <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <TextBox Height="34" FontSize="12" VerticalContentAlignment="Center"
+                              Watermark="Từ" Text="{Binding CustomerNoHienTaiTu, Mode=TwoWay}"
+                              helpers:MoneyTextBoxBehavior.IsEnabled="True"
+                              helpers:MoneyTextBoxBehavior.FieldName="Nợ hiện tại từ" />
+                            <TextBox Grid.Column="1" Height="34" FontSize="12" VerticalContentAlignment="Center"
+                              Watermark="Tới" Text="{Binding CustomerNoHienTaiDen, Mode=TwoWay}"
+                              helpers:MoneyTextBoxBehavior.IsEnabled="True"
+                              helpers:MoneyTextBoxBehavior.FieldName="Nợ hiện tại tới" />
+                          </Grid>
+
+                          <!-- KHU VỰC GIAO HÀNG -->
+                          <TextBlock Text="Khu vực giao hàng" FontSize="12"
+                            FontWeight="SemiBold" Foreground="#163F38" />
+                          <ComboBox ItemsSource="{Binding CustomerTinhThanhOptions}"
+                            SelectedItem="{Binding SelectedCustomerTinhThanh, Mode=TwoWay}"
+                            HorizontalAlignment="Stretch"
+                            FontSize="13" />
+                          <ComboBox ItemsSource="{Binding CustomerQuanHuyenOptions}"
+                            SelectedItem="{Binding SelectedCustomerQuanHuyen, Mode=TwoWay}"
+                            HorizontalAlignment="Stretch"
+                            FontSize="13" />
+
+                          <Rectangle Height="1" Fill="#D9EAE4" />
+
                           <TextBlock Text="Nhóm khách hàng" FontSize="12"
                             FontWeight="SemiBold" Foreground="#163F38" />
                           <ComboBox ItemsSource="{Binding CustomerNhomOptions}"
@@ -3332,19 +3388,19 @@
 
                           <Rectangle Height="1" Fill="#D9EAE4" />
 
-                          <TextBlock Text="Trạng thái hoạt động" FontSize="12"
+                          <TextBlock Text="Trạng thái" FontSize="12"
                             FontWeight="SemiBold" Foreground="#163F38" />
 
                           <StackPanel Spacing="2">
+                            <RadioButton GroupName="CustomerTrangThai"
+                              Content="Tất cả" FontSize="13" Padding="0,6"
+                              IsChecked="{Binding CustomerTrangThaiFilter, Mode=TwoWay, Converter={StaticResource LuaChonRadioConverter}, ConverterParameter=tatca}" />
                             <RadioButton GroupName="CustomerTrangThai"
                               Content="Đang hoạt động" FontSize="13" Padding="0,6"
                               IsChecked="{Binding CustomerTrangThaiFilter, Mode=TwoWay, Converter={StaticResource LuaChonRadioConverter}, ConverterParameter=danghoatdong}" />
                             <RadioButton GroupName="CustomerTrangThai"
                               Content="Ngừng hoạt động" FontSize="13" Padding="0,6"
                               IsChecked="{Binding CustomerTrangThaiFilter, Mode=TwoWay, Converter={StaticResource LuaChonRadioConverter}, ConverterParameter=ngunghoatdong}" />
-                            <RadioButton GroupName="CustomerTrangThai"
-                              Content="Tất cả" FontSize="13" Padding="0,6"
-                              IsChecked="{Binding CustomerTrangThaiFilter, Mode=TwoWay, Converter={StaticResource LuaChonRadioConverter}, ConverterParameter=tatca}" />
                           </StackPanel>
 
                           <Rectangle Height="1" Fill="#D9EAE4" />

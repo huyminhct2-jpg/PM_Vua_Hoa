@@ -125,6 +125,73 @@ internal static class BoLocKhachHangVerifier
         KiemTra("Lọc kết hợp (Cá nhân + có tổng bán)", tongKetHop <= tongKetHop && tongKetHop <= tongKhongLoc,
             $"tổng {tongKetHop:N0}");
 
+        // 8. Thời gian tạo khách hàng: lọc 30 ngày tính tới ngày tạo muộn nhất.
+        var khCoNgayTao = khongLoc.Where(i => i.NgayTao.HasValue)
+            .OrderByDescending(i => i.NgayTao).FirstOrDefault();
+        if (khCoNgayTao?.NgayTao != null)
+        {
+            var denNgay = khCoNgayTao.NgayTao.Value.Date;
+            var tuNgay = denNgay.AddDays(-30);
+            var (theoThoiGian, tongThoiGian) = await db.GetKhachHangPagedAsync("", 1, 500, dayDuThongTin: true,
+                boLoc: new BoLocKhachHang { ThoiGianTu = tuNgay, ThoiGianDen = denNgay });
+            var saiThoiGian = theoThoiGian.Count(i => !i.NgayTao.HasValue
+                || i.NgayTao.Value.Date < tuNgay || i.NgayTao.Value.Date > denNgay);
+            KiemTra("Lọc theo thời gian tạo (30 ngày)",
+                tongThoiGian >= 1 && tongThoiGian <= tongKhongLoc && saiThoiGian == 0,
+                $"từ {tuNgay:dd/MM/yyyy} đến {denNgay:dd/MM/yyyy}, trúng {tongThoiGian:N0}, sai {saiThoiGian}");
+        }
+        else
+        {
+            Console.WriteLine("SKIP  Thời gian tạo (không có dữ liệu ngay_tao)");
+        }
+
+        // 9. Nợ hiện tại: lấy khách có nợ lớn nhất, lọc >= mốc đó.
+        var khNoMax = khongLoc.Where(i => i.NoHienTai > 0)
+            .OrderByDescending(i => i.NoHienTai).FirstOrDefault();
+        if (khNoMax != null)
+        {
+            var mocNo = khNoMax.NoHienTai;
+            var (theoNo, tongTheoNo) = await db.GetKhachHangPagedAsync("", 1, 500, dayDuThongTin: true,
+                boLoc: new BoLocKhachHang { NoHienTaiTu = mocNo });
+            var saiNo = theoNo.Count(i => i.NoHienTai < mocNo - 1);
+            KiemTra("Lọc nợ hiện tại >= mốc",
+                tongTheoNo >= 1 && tongTheoNo <= tongKhongLoc && saiNo == 0,
+                $"mốc {mocNo:N0}đ, trúng {tongTheoNo:N0}, sai {saiNo}");
+        }
+        else
+        {
+            Console.WriteLine("SKIP  Nợ hiện tại (không có khách có nợ)");
+        }
+
+        // 10. Khu vực giao hàng: chỉ kiểm khi dữ liệu tỉnh/thành có sẵn.
+        var dsTinh = await db.GetKhachHangTinhThanhListAsync();
+        if (dsTinh.Count > 0)
+        {
+            var tinh = dsTinh[0];
+            var (theoTinh, tongTheoTinh) = await db.GetKhachHangPagedAsync("", 1, 500, dayDuThongTin: true,
+                boLoc: new BoLocKhachHang { TinhThanh = tinh });
+            var saiTinh = theoTinh.Count(i =>
+                !string.Equals((i.TinhThanh ?? "").Trim(), tinh, StringComparison.OrdinalIgnoreCase));
+            KiemTra($"Lọc khu vực giao hàng theo tỉnh '{tinh}'",
+                tongTheoTinh >= 1 && tongTheoTinh <= tongKhongLoc && saiTinh == 0,
+                $"trúng {tongTheoTinh:N0}, sai {saiTinh}");
+        }
+        else
+        {
+            Console.WriteLine("SKIP  Khu vực giao hàng (chưa có dữ liệu tỉnh/thành)");
+        }
+
+        // 11. Trạng thái: ngưng hoạt động / tất cả.
+        var (ngungHoatDong, tongNgung) = await db.GetKhachHangPagedAsync("", 1, 500, dayDuThongTin: true,
+            trangThai: 0);
+        KiemTra("Lọc trạng thái Ngừng hoạt động",
+            tongNgung >= 1 && ngungHoatDong.All(i => !i.TrangThai),
+            $"tổng {tongNgung:N0}");
+        var (tatCaTrangThai, tongTatCa) = await db.GetKhachHangPagedAsync("", 1, 500, dayDuThongTin: true,
+            trangThai: -1);
+        KiemTra("Lọc trạng thái Tất cả", tongTatCa > tongKhongLoc,
+            $"tổng {tongTatCa:N0} so với đang hoạt động {tongKhongLoc:N0}");
+
         Console.WriteLine(loi.Count == 0
             ? "==> ĐẠT: toàn bộ bài test bộ lọc khách hàng đã qua."
             : $"==> THẤT BẠI: {loi.Count} bài không qua.");

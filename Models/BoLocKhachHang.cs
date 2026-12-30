@@ -2,7 +2,8 @@ namespace ShopHoa.Models;
 
 /// <summary>
 /// Bộ lọc nâng cao cho danh sách khách hàng: người tạo, loại khách hàng,
-/// giới tính, sinh nhật, ngày giao dịch cuối và tổng bán.
+/// giới tính, sinh nhật, ngày giao dịch cuối, tổng bán, thời gian tạo,
+/// nợ hiện tại và khu vực giao hàng.
 ///
 /// Mọi điều kiện đều được đưa thẳng xuống SQL (WHERE / COUNT) chứ không lọc
 /// trên giao diện, nên danh sách vẫn nhanh khi bảng khach_hang có hàng nghìn dòng.
@@ -54,6 +55,24 @@ public sealed class BoLocKhachHang
     /// <summary>Tổng bán: chỉ tính hóa đơn đến hết ngày này. Null = toàn thời gian.</summary>
     public DateTime? TongBanDenNgay { get; set; }
 
+    /// <summary>Thời gian tạo khách hàng: từ ngày (tính từ 00:00). Null = không lọc.</summary>
+    public DateTime? ThoiGianTu { get; set; }
+
+    /// <summary>Thời gian tạo khách hàng: đến ngày (tính hết ngày 23:59:59). Null = không lọc.</summary>
+    public DateTime? ThoiGianDen { get; set; }
+
+    /// <summary>Nợ hiện tại: giá trị nhỏ nhất. Null = không giới hạn.</summary>
+    public decimal? NoHienTaiTu { get; set; }
+
+    /// <summary>Nợ hiện tại: giá trị lớn nhất. Null = không giới hạn.</summary>
+    public decimal? NoHienTaiDen { get; set; }
+
+    /// <summary>Khu vực giao hàng: tỉnh/thành phố. Rỗng = tất cả.</summary>
+    public string? TinhThanh { get; set; }
+
+    /// <summary>Khu vực giao hàng: quận/huyện. Rỗng = tất cả.</summary>
+    public string? QuanHuyen { get; set; }
+
     /// <summary>Có điều kiện nào của bộ lọc nâng cao đang bật hay không.</summary>
     public bool CoDieuKien =>
         !string.IsNullOrWhiteSpace(NguoiTao)
@@ -66,5 +85,11 @@ public sealed class BoLocKhachHang
         || TongBanTu.HasValue
         || TongBanDen.HasValue
         || TongBanTuNgay.HasValue
-        || TongBanDenNgay.HasValue;
+        || TongBanDenNgay.HasValue
+        || ThoiGianTu.HasValue
+        || ThoiGianDen.HasValue
+        || NoHienTaiTu.HasValue
+        || NoHienTaiDen.HasValue
+        || !string.IsNullOrWhiteSpace(TinhThanh)
+        || !string.IsNullOrWhiteSpace(QuanHuyen);
 }

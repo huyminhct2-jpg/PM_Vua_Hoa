@@ -78,6 +78,19 @@ public partial class MainWindowViewModel
 
     public bool IsCustomerSinhNhatCustom => CustomerSinhNhatFilter == CustomerThoiGianTuyChinh;
 
+    // ===== Thời gian tạo khách hàng =====
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CustomerHasFilter))]
+    [NotifyPropertyChangedFor(nameof(CustomerFilterButtonText))]
+    [NotifyPropertyChangedFor(nameof(IsCustomerThoiGianCustom))]
+    private string customerThoiGianFilter = CustomerThoiGianToanBo;
+
+    [ObservableProperty] private DateTime? customerThoiGianTu;
+    [ObservableProperty] private DateTime? customerThoiGianDen;
+
+    public bool IsCustomerThoiGianCustom => CustomerThoiGianFilter == CustomerThoiGianTuyChinh;
+
     // ===== Ngày giao dịch cuối =====
 
     [ObservableProperty]
@@ -115,6 +128,58 @@ public partial class MainWindowViewModel
     public bool IsCustomerTongBanThoiGianCustom
         => CustomerTongBanThoiGianFilter == CustomerThoiGianTuyChinh;
 
+    // ===== Nợ hiện tại =====
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CustomerHasFilter))]
+    [NotifyPropertyChangedFor(nameof(CustomerFilterButtonText))]
+    private string customerNoHienTaiTu = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CustomerHasFilter))]
+    [NotifyPropertyChangedFor(nameof(CustomerFilterButtonText))]
+    private string customerNoHienTaiDen = "";
+
+    // ===== Khu vực giao hàng =====
+
+    public const string CustomerTinhThanhTatCa = "Tất cả tỉnh/thành phố";
+    public const string CustomerQuanHuyenTatCa = "Tất cả quận/huyện";
+
+    public ObservableCollection<string> CustomerTinhThanhOptions { get; } = new();
+    public ObservableCollection<string> CustomerQuanHuyenOptions { get; } = new();
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CustomerHasFilter))]
+    [NotifyPropertyChangedFor(nameof(CustomerFilterButtonText))]
+    private string? selectedCustomerTinhThanh = CustomerTinhThanhTatCa;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CustomerHasFilter))]
+    [NotifyPropertyChangedFor(nameof(CustomerFilterButtonText))]
+    private string? selectedCustomerQuanHuyen = CustomerQuanHuyenTatCa;
+
+    public bool CoChonTinhThanhKhachHang =>
+        !string.IsNullOrWhiteSpace(SelectedCustomerTinhThanh)
+        && SelectedCustomerTinhThanh != CustomerTinhThanhTatCa;
+
+    public bool CoChonQuanHuyenKhachHang =>
+        !string.IsNullOrWhiteSpace(SelectedCustomerQuanHuyen)
+        && SelectedCustomerQuanHuyen != CustomerQuanHuyenTatCa;
+
+    /// <summary>Đang tự nạp danh sách khu vực nên chưa cần nạp lại quận/huyện theo tỉnh.</summary>
+    private bool _dangNapKhuVucKhachHang;
+
+    /// <summary>Đếm phiên bản nạp quận/huyện để bỏ kết quả cũ khi đổi tỉnh liên tục.</summary>
+    private int _phienBanQuanHuyenKhachHang;
+
+    partial void OnSelectedCustomerTinhThanhChanged(string? value)
+    {
+        if (_dangNapKhuVucKhachHang)
+            return;
+
+        _ = LoadSafelyAsync("quận/huyện khách hàng", () => NapQuanHuyenKhachHangAsync(value));
+    }
+
     /// <summary>Bộ lọc nâng cao có đang bật điều kiện nào không (dùng cho nút "Xóa").</summary>
     public bool CoBoLocKhachHangNangCao =>
         (!string.IsNullOrWhiteSpace(SelectedCustomerNguoiTao)
@@ -127,7 +192,13 @@ public partial class MainWindowViewModel
         || !string.IsNullOrWhiteSpace(CustomerTongBanTu)
         || !string.IsNullOrWhiteSpace(CustomerTongBanDen)
         || (IsCustomerTongBanThoiGianCustom
-            && (CustomerTongBanTuNgay.HasValue || CustomerTongBanDenNgay.HasValue));
+            && (CustomerTongBanTuNgay.HasValue || CustomerTongBanDenNgay.HasValue))
+        || (IsCustomerThoiGianCustom
+            && (CustomerThoiGianTu.HasValue || CustomerThoiGianDen.HasValue))
+        || !string.IsNullOrWhiteSpace(CustomerNoHienTaiTu)
+        || !string.IsNullOrWhiteSpace(CustomerNoHienTaiDen)
+        || CoChonTinhThanhKhachHang
+        || CoChonQuanHuyenKhachHang;
 
     /// <summary>Các điều kiện đang bật, dùng ghép vào nhãn nút "Bộ lọc".</summary>
     private IEnumerable<string> MoTaBoLocKhachHangNangCao()
@@ -152,6 +223,16 @@ public partial class MainWindowViewModel
             || !string.IsNullOrWhiteSpace(CustomerTongBanDen)
             || IsCustomerTongBanThoiGianCustom)
             yield return "Tổng bán";
+
+        if (IsCustomerThoiGianCustom)
+            yield return "Thời gian";
+
+        if (!string.IsNullOrWhiteSpace(CustomerNoHienTaiTu)
+            || !string.IsNullOrWhiteSpace(CustomerNoHienTaiDen))
+            yield return "Nợ hiện tại";
+
+        if (CoChonTinhThanhKhachHang || CoChonQuanHuyenKhachHang)
+            yield return "Khu vực";
     }
 
     /// <summary>Nạp tên người tạo khách hàng cho ô chọn (chỉ khi chưa có).</summary>
@@ -170,6 +251,63 @@ public partial class MainWindowViewModel
 
         foreach (var ten in tenNguoiTao)
             CustomerNguoiTaoOptions.Add(ten);
+
+        await NapTinhThanhKhachHangAsync();
+        await NapQuanHuyenKhachHangAsync(SelectedCustomerTinhThanh);
+    }
+
+    /// <summary>Nạp danh sách tỉnh/thành phố có khách hàng để lọc khu vực giao hàng.</summary>
+    private async Task NapTinhThanhKhachHangAsync()
+    {
+        var dsTinh = await _db.GetKhachHangTinhThanhListAsync();
+
+        _dangNapKhuVucKhachHang = true;
+        try
+        {
+            if (string.IsNullOrWhiteSpace(SelectedCustomerTinhThanh))
+                SelectedCustomerTinhThanh = CustomerTinhThanhTatCa;
+
+            if (CoChonTinhThanhKhachHang
+                && dsTinh.All(t => !string.Equals(t, SelectedCustomerTinhThanh, StringComparison.OrdinalIgnoreCase)))
+                SelectedCustomerTinhThanh = CustomerTinhThanhTatCa;
+
+            CustomerTinhThanhOptions.Clear();
+            CustomerTinhThanhOptions.Add(CustomerTinhThanhTatCa);
+
+            foreach (var tinh in dsTinh)
+                CustomerTinhThanhOptions.Add(tinh);
+        }
+        finally
+        {
+            _dangNapKhuVucKhachHang = false;
+        }
+    }
+
+    /// <summary>Nạp danh sách quận/huyện theo tỉnh/thành đang chọn.</summary>
+    private async Task NapQuanHuyenKhachHangAsync(string? tinhThanh)
+    {
+        var tinh = CoChonTinhThanhKhachHang && tinhThanh == SelectedCustomerTinhThanh
+            ? tinhThanh!.Trim()
+            : "";
+
+        var phienBan = ++_phienBanQuanHuyenKhachHang;
+        var dsHuyen = await _db.GetKhachHangQuanHuyenListAsync(tinh);
+
+        if (phienBan != _phienBanQuanHuyenKhachHang)
+            return;
+
+        if (string.IsNullOrWhiteSpace(SelectedCustomerQuanHuyen))
+            SelectedCustomerQuanHuyen = CustomerQuanHuyenTatCa;
+
+        if (CoChonQuanHuyenKhachHang
+            && dsHuyen.All(h => !string.Equals(h, SelectedCustomerQuanHuyen, StringComparison.OrdinalIgnoreCase)))
+            SelectedCustomerQuanHuyen = CustomerQuanHuyenTatCa;
+
+        CustomerQuanHuyenOptions.Clear();
+        CustomerQuanHuyenOptions.Add(CustomerQuanHuyenTatCa);
+
+        foreach (var huyen in dsHuyen)
+            CustomerQuanHuyenOptions.Add(huyen);
     }
 
     /// <summary>Xóa các điều kiện lọc nâng cao về mặc định.</summary>
@@ -189,6 +327,13 @@ public partial class MainWindowViewModel
         CustomerTongBanThoiGianFilter = CustomerThoiGianToanBo;
         CustomerTongBanTuNgay = null;
         CustomerTongBanDenNgay = null;
+        CustomerThoiGianFilter = CustomerThoiGianToanBo;
+        CustomerThoiGianTu = null;
+        CustomerThoiGianDen = null;
+        CustomerNoHienTaiTu = "";
+        CustomerNoHienTaiDen = "";
+        SelectedCustomerTinhThanh = CustomerTinhThanhTatCa;
+        SelectedCustomerQuanHuyen = CustomerQuanHuyenTatCa;
     }
 
     /// <summary>
@@ -287,6 +432,59 @@ public partial class MainWindowViewModel
             loc.TongBanTuNgay = CustomerTongBanTuNgay.Value.Date;
             loc.TongBanDenNgay = CustomerTongBanDenNgay.Value.Date;
         }
+
+        if (IsCustomerThoiGianCustom)
+        {
+            if (!CustomerThoiGianTu.HasValue || !CustomerThoiGianDen.HasValue)
+            {
+                loi = "Anh chọn đủ 'Từ ngày' và 'Đến ngày' cho mục Thời gian.";
+                return null;
+            }
+
+            if (CustomerThoiGianTu.Value.Date > CustomerThoiGianDen.Value.Date)
+            {
+                loi = "'Từ ngày' của Thời gian không được lớn hơn 'Đến ngày'.";
+                return null;
+            }
+
+            loc.ThoiGianTu = CustomerThoiGianTu.Value.Date;
+            loc.ThoiGianDen = CustomerThoiGianDen.Value.Date;
+        }
+
+        if (!string.IsNullOrWhiteSpace(CustomerNoHienTaiTu))
+        {
+            if (!TryParseMoney(CustomerNoHienTaiTu, out var noTu) || noTu < 0)
+            {
+                loi = "Giá trị 'Từ' của Nợ hiện tại không hợp lệ.";
+                return null;
+            }
+
+            loc.NoHienTaiTu = noTu;
+        }
+
+        if (!string.IsNullOrWhiteSpace(CustomerNoHienTaiDen))
+        {
+            if (!TryParseMoney(CustomerNoHienTaiDen, out var noDen) || noDen < 0)
+            {
+                loi = "Giá trị 'Tới' của Nợ hiện tại không hợp lệ.";
+                return null;
+            }
+
+            loc.NoHienTaiDen = noDen;
+        }
+
+        if (loc.NoHienTaiTu.HasValue && loc.NoHienTaiDen.HasValue
+            && loc.NoHienTaiTu.Value > loc.NoHienTaiDen.Value)
+        {
+            loi = "Giá trị 'Từ' của Nợ hiện tại không được lớn hơn 'Tới'.";
+            return null;
+        }
+
+        if (CoChonTinhThanhKhachHang)
+            loc.TinhThanh = SelectedCustomerTinhThanh!.Trim();
+
+        if (CoChonQuanHuyenKhachHang)
+            loc.QuanHuyen = SelectedCustomerQuanHuyen!.Trim();
 
         return loc;
     }
