@@ -3788,6 +3788,80 @@ public sealed partial class DatabaseService
             $"CASE WHEN ncc.co_du_lieu_kiotviet = 1 OR ncc.tong_mua_tru_tra_hang IS NOT NULL THEN (COALESCE(ncc.tong_mua_tru_tra_hang, 0) + {tienMuaTruTraNoiBo}) ELSE {tienMuaTruTraNoiBo} END");
     }
 
+    /// <summary>
+    /// Sinh mệnh đề WHERE cho bộ lọc nâng cao của danh sách khách hàng.
+    /// Tất cả điều kiện đều tham số hóa và đẩy xuống MySQL xử lý.
+    /// </summary>
+    private static string TaoDieuKienKhachHangNangCao(BoLocKhachHang loc, string bieuThucTongBan)
+    {
+        var dieuKien = new StringBuilder();
+
+        // Người tạo khách hàng (nguoi_tao_ten).
+        dieuKien.Append(" AND (@NguoiTao = '' OR COALESCE(TRIM(kh.nguoi_tao_ten), '') = @NguoiTao)");
+
+        // Loại khách hàng: CA_NHAN / DOANH_NGHIEP.
+        dieuKien.Append(
+            " AND (@LoaiKhachHang = ''"
+            + " OR (@LoaiKhachHang = 'CA_NHAN'"
+            + " AND COALESCE(NULLIF(TRIM(kh.loai_khach_hang), ''), 'CA_NHAN') = 'CA_NHAN')"
+            + " OR (@LoaiKhachHang = 'DOANH_NGHIEP'"
+            + " AND COALESCE(NULLIF(TRIM(kh.loai_khach_hang), ''), 'CA_NHAN') IN ('DOANH_NGHIEP', 'CONG_TY')))");
+
+        // Giới tính: Nam / Nữ (so không phân biệt hoa thường).
+        dieuKien.Append(" AND (@GioiTinh = '' OR LOWER(TRIM(COALESCE(kh.gioi_tinh, ''))) = LOWER(@GioiTinh))");
+
+        // Sinh nhật: so theo tháng-ngày để tìm được khách sinh nhật trong khoảng
+        // ngày bất kể năm sinh. Khoảng có thể vắt qua năm mới (vd 25/12 - 05/01).
+        var mdKhach = "(MONTH(kh.ngay_sinh) * 100 + DAY(kh.ngay_sinh))";
+        var mdTu = "(MONTH(@SinhNhatTu) * 100 + DAY(@SinhNhatTu))";
+        var mdDen = "(MONTH(@SinhNhatDen) * 100 + DAY(@SinhNhatDen))";
+        dieuKien.Append(
+            " AND (@SinhNhatTu IS NULL OR @SinhNhatDen IS NULL OR (kh.ngay_sinh IS NOT NULL AND ("
+            + $"({mdTu} <= {mdDen} AND {mdKhach} >= {mdTu} AND {mdKhach} <= {mdDen})"
+            + $" OR ({mdTu} > {mdDen} AND ({mdKhach} >= {mdTu} OR {mdKhach} <= {mdDen})))))");
+
+        // Ngày giao dịch cuối: đến ngày được tính hết ngày 23:59:59.
+        dieuKien.Append(" AND (@GiaoDichCuoiTu IS NULL OR kh.ngay_giao_dich_cuoi >= @GiaoDichCuoiTu)");
+        dieuKien.Append(" AND (@GiaoDichCuoiDen IS NULL OR kh.ngay_giao_dich_cuoi < DATE_ADD(@GiaoDichCuoiDen, INTERVAL 1 DAY))");
+
+        // Tổng bán: nếu có khoảng thời gian thì tính tổng hóa đơn hoàn thành
+        // trong khoảng đó; không có thì dùng đúng cột Tổng bán đang hiện trên bảng.
+        var nguonTongBan = loc.TongBanTuNgay.HasValue || loc.TongBanDenNgay.HasValue
+            ? """
+              (SELECT COALESCE(SUM(hb.khach_can_tra), 0)
+               FROM hoa_don_ban_hang hb
+               WHERE hb.khach_hang_id = kh.id
+                 AND hb.trang_thai_hoa_don = 'HOAN_THANH'
+                 AND (@TongBanTuNgay IS NULL OR hb.thoi_gian_ban >= @TongBanTuNgay)
+                 AND (@TongBanDenNgay IS NULL OR hb.thoi_gian_ban < DATE_ADD(@TongBanDenNgay, INTERVAL 1 DAY)))
+              """
+            : bieuThucTongBan;
+
+        dieuKien.Append($" AND (@TongBanTu IS NULL OR COALESCE({nguonTongBan}, 0) >= @TongBanTu)");
+        dieuKien.Append($" AND (@TongBanDen IS NULL OR COALESCE({nguonTongBan}, 0) <= @TongBanDen)");
+
+        return dieuKien.ToString();
+    }
+
+    /// <summary>Lấy danh sách tên người tạo khách hàng đang có để làm ô chọn trong bộ lọc.</summary>
+    public async Task<IReadOnlyList<string>> GetKhachHangNguoiTaoListAsync()
+    {
+        await EnsureDebtSnapshotSchemaAsync();
+        await DamBaoCotDuLieuKiotVietAsync();
+
+        await using var connection = await OpenAsync();
+
+        var rows = await connection.QueryAsync<string>("""
+            SELECT DISTINCT TRIM(nguoi_tao_ten)
+            FROM khach_hang
+            WHERE nguoi_tao_ten IS NOT NULL
+              AND TRIM(nguoi_tao_ten) <> ''
+            ORDER BY 1;
+            """);
+
+        return rows.AsList();
+    }
+
     /// <summary>Lấy danh sách khách hàng theo trang cho màn hình "Danh sách khách hàng".
     /// Chỉ đọc dữ liệu của trang hiện tại (LIMIT/OFFSET) kèm tổng số bản ghi,
     /// nên giao diện vẫn mượt khi bảng có hàng nghìn khách hàng.
@@ -3804,7 +3878,8 @@ public sealed partial class DatabaseService
         bool dayDuThongTin = false,
         uint nhomKhachHangId = 0,
         string? congNoFilter = null,
-        int? trangThai = 1)
+        int? trangThai = 1,
+        BoLocKhachHang? boLoc = null)
     {
         await EnsureDebtSnapshotSchemaAsync();
         await EnsureHoaDonTrackingColumnsAsync();
@@ -3818,7 +3893,8 @@ public sealed partial class DatabaseService
 
         // Bộ lọc nhóm khách hàng và tình trạng công nợ, dùng cùng biểu thức
         // NoHienTai với cột tiền trong bảng nên số liệu lọc luôn khớp.
-        var noHienTai = TaoBieuThucTienKhachHang(coBangTraHang, "kh.id", coCotKiotViet).NoHienTai;
+        var tienKhachHang = TaoBieuThucTienKhachHang(coBangTraHang, "kh.id", coCotKiotViet);
+        var noHienTai = tienKhachHang.NoHienTai;
         var dieuKienTrangThai = trangThai switch
         {
             0 => "AND kh.trang_thai = 0 ",
@@ -3835,11 +3911,16 @@ public sealed partial class DatabaseService
             _ => ""
         };
 
+        // Bộ lọc nâng cao: người tạo, loại khách hàng, giới tính, sinh nhật,
+        // ngày giao dịch cuối, khoảng tổng bán (có thể theo khoảng thời gian).
+        var boLocKhachHang = boLoc ?? new BoLocKhachHang();
+        var dieuKienNangCao = TaoDieuKienKhachHangNangCao(boLocKhachHang, tienKhachHang.TongBan);
+
         var countSql = $"""
         SELECT COUNT(*)
         FROM khach_hang kh
         WHERE 1 = 1
-          {dieuKienTrangThai}{dieuKienNhom}{dieuKienCongNo}
+          {dieuKienTrangThai}{dieuKienNhom}{dieuKienCongNo}{dieuKienNangCao}
           AND (
                 @Search = ''
                 OR kh.ma_khach_hang LIKE CONCAT('%', @Search, '%')
@@ -3872,7 +3953,9 @@ public sealed partial class DatabaseService
                   kh.ghi_chu AS GhiChu,
                   kh.ngay_tao AS NgayTao,
                   kh.ngay_cap_nhat AS NgayCapNhat,
-                  nkh.ten_nhom AS NhomKhachHang
+                  kh.nguoi_tao_ten AS NguoiTaoTen,
+                  nkh.ten_nhom AS NhomKhachHang,
+                  {TienTruongKhachHangSql(coBangTraHang, coCotKiotViet)}
               """
             : $"""
                   kh.id AS Id,
@@ -3905,7 +3988,7 @@ public sealed partial class DatabaseService
         LEFT JOIN nhom_khach_hang nkh
             ON nkh.id = kh.nhom_khach_hang_id
         WHERE 1 = 1
-          {dieuKienTrangThai}{dieuKienNhom}{dieuKienCongNo}
+          {dieuKienTrangThai}{dieuKienNhom}{dieuKienCongNo}{dieuKienNangCao}
           AND (
                 @Search = ''
                 OR kh.ma_khach_hang LIKE CONCAT('%', @Search, '%')
@@ -3923,7 +4006,18 @@ public sealed partial class DatabaseService
             Search = keyword,
             PageSize = safePageSize,
             Offset = offset,
-            NhomKhachHangId = nhomKhachHangId
+            NhomKhachHangId = nhomKhachHangId,
+            NguoiTao = (boLocKhachHang.NguoiTao ?? "").Trim(),
+            LoaiKhachHang = (boLocKhachHang.LoaiKhachHang ?? "").Trim().ToUpperInvariant(),
+            GioiTinh = (boLocKhachHang.GioiTinh ?? "").Trim(),
+            SinhNhatTu = boLocKhachHang.SinhNhatTu,
+            SinhNhatDen = boLocKhachHang.SinhNhatDen,
+            GiaoDichCuoiTu = boLocKhachHang.GiaoDichCuoiTu,
+            GiaoDichCuoiDen = boLocKhachHang.GiaoDichCuoiDen,
+            TongBanTu = boLocKhachHang.TongBanTu,
+            TongBanDen = boLocKhachHang.TongBanDen,
+            TongBanTuNgay = boLocKhachHang.TongBanTuNgay,
+            TongBanDenNgay = boLocKhachHang.TongBanDenNgay
         };
 
         var tongSoBanGhi = await connection.ExecuteScalarAsync<int>(countSql, parameters);

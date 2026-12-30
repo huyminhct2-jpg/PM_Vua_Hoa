@@ -832,7 +832,8 @@ public partial class MainWindowViewModel : ObservableObject
     public bool CustomerHasFilter =>
         SelectedCustomerNhom is { Id: > 0 }
         || (!string.IsNullOrWhiteSpace(CustomerCongNoFilter) && CustomerCongNoFilter != CongNoTatCa)
-        || (!string.IsNullOrWhiteSpace(CustomerTrangThaiFilter) && CustomerTrangThaiFilter != TrangThaiDangHoatDong);
+        || (!string.IsNullOrWhiteSpace(CustomerTrangThaiFilter) && CustomerTrangThaiFilter != TrangThaiDangHoatDong)
+        || CoBoLocKhachHangNangCao;
 
     /// <summary>
     /// Nhãn nút bộ lọc, ghi rõ điều kiện đang áp dụng:
@@ -843,6 +844,8 @@ public partial class MainWindowViewModel : ObservableObject
         get
         {
             var dieuKien = new List<string>();
+
+            dieuKien.AddRange(MoTaBoLocKhachHangNangCao());
 
             if (SelectedCustomerNhom is { Id: > 0 })
                 dieuKien.Add(SelectedCustomerNhom.TenNhom);
@@ -893,12 +896,20 @@ public partial class MainWindowViewModel : ObservableObject
 
         foreach (var nhom in nhoms)
             CustomerNhomOptions.Add(nhom);
+
+        await NapNguoiTaoKhachHangAsync();
     }
 
     /// <summary>Bấm "Áp dụng" trong menu lọc: quay về trang 1 rồi tải lại danh sách.</summary>
     [RelayCommand]
     private async Task ApplyCustomerFilterAsync()
     {
+        if (TaoBoLocKhachHang(out var loiBoLoc) is null)
+        {
+            await ShowMessageAsync("Bộ lọc chưa hợp lệ", loiBoLoc ?? "Anh kiểm tra lại các giá trị vừa nhập.");
+            return;
+        }
+
         CustomerPage = 1;
 
         await LoadCustomersAsync();
@@ -911,6 +922,7 @@ public partial class MainWindowViewModel : ObservableObject
         CustomerCongNoFilter = CongNoTatCa;
         CustomerTrangThaiFilter = TrangThaiDangHoatDong;
         SelectedCustomerNhom = null;
+        DatLaiBoLocKhachHangNangCao();
         CustomerPage = 1;
 
         await LoadCustomersAsync();
@@ -1941,6 +1953,12 @@ public partial class MainWindowViewModel : ObservableObject
         {
             StatusMessage = "Đang xuất danh sách khách hàng...";
 
+            if (TaoBoLocKhachHang(out var loiBoLocXuat) is null)
+            {
+                await ShowMessageAsync("Bộ lọc chưa hợp lệ", loiBoLocXuat ?? "Anh kiểm tra lại các giá trị vừa nhập.");
+                return;
+            }
+
             var trangThaiKhachHang = CustomerTrangThaiFilter switch
             {
                 TrangThaiNgungHoatDong => 0,
@@ -1955,7 +1973,8 @@ public partial class MainWindowViewModel : ObservableObject
                 false,
                 SelectedCustomerNhom?.Id ?? 0,
                 CustomerCongNoFilter,
-                trangThaiKhachHang);
+                trangThaiKhachHang,
+                TaoBoLocKhachHang(out _));
 
             if (danhSach.Count == 0)
             {
@@ -2633,6 +2652,8 @@ public partial class MainWindowViewModel : ObservableObject
                 _ => 1
             };
 
+            var boLocKhachHang = TaoBoLocKhachHang(out _);
+
             var (items, tongSoBanGhi) = await _db.GetKhachHangPagedAsync(
                 EffectiveCustomerSearchKeyword,
                 page,
@@ -2640,7 +2661,8 @@ public partial class MainWindowViewModel : ObservableObject
                 false,
                 SelectedCustomerNhom?.Id ?? 0,
                 CustomerCongNoFilter,
-                trangThaiKhachHang);
+                trangThaiKhachHang,
+                boLocKhachHang);
 
             if (version != _customerLoadVersion)
                 return;

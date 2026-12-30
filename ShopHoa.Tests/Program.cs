@@ -336,6 +336,9 @@ internal class Program
         if (args.Contains("--verify-issue-90", StringComparer.OrdinalIgnoreCase))
             return KiemTraIssue90_SuaLoiMatNoiDungTiengViet();
 
+        if (args.Contains("--verify-bo-loc-khach-hang", StringComparer.OrdinalIgnoreCase))
+            return await BoLocKhachHangVerifier.RunAsync();
+
         if (args.Contains("--verify-issue-128", StringComparer.OrdinalIgnoreCase))
             return KiemTraIssue128_SuaLoiTimKiemTiengVietVaCts();
 
