@@ -756,7 +756,7 @@ public sealed partial class DatabaseService
         foreach (var hd in hoaDons)
         {
             decimal tienMatTaiQuay;
-            if (!hd.DoanhSoDaGhiNhan && coPhieuQuyImportDocLap)
+            if (!hd.DoanhSoDaGhiNhan) // KH khong co phieu thu rieng van tinh hoa don KiotViet day du (khop so cong no KV)
             {
                 // Hóa đơn import từ KiotViet: các khoản phân bổ từ phiếu thu độc lập (TT00/01/02)
                 // đã được ghi vào phiếu thu riêng; chỉ giữ tiền trả tại quầy khi có phiếu TTHD tương ứng.
