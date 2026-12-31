@@ -15,7 +15,8 @@ public enum LoaiGiaoDichCongNo
     BanHang,
     ThuNo,
     NhapHang,
-    ThanhToan
+    ThanhToan,
+    DieuChinh
 }
 
 public sealed class GiaoDichCongNo
@@ -138,6 +139,7 @@ public sealed class SnapshotCongNo
         LoaiGiaoDichCongNo.ThuNo => "Phiếu thu",
         LoaiGiaoDichCongNo.NhapHang => "Phiếu nhập",
         LoaiGiaoDichCongNo.ThanhToan => "Phiếu chi",
+        LoaiGiaoDichCongNo.DieuChinh => "Điều chỉnh",
         _ => string.Empty
     });
 
@@ -147,6 +149,7 @@ public sealed class SnapshotCongNo
         LoaiGiaoDichCongNo.ThuNo => "Phiếu thu",
         LoaiGiaoDichCongNo.NhapHang => "Phiếu nhập",
         LoaiGiaoDichCongNo.ThanhToan => "Thanh toán",
+        LoaiGiaoDichCongNo.DieuChinh => "Điều chỉnh",
         _ => string.Empty
     });
 

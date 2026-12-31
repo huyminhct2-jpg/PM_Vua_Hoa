@@ -1372,6 +1372,7 @@ public sealed partial class DatabaseService
                     WHEN 'ThuNo' THEN 'Phiếu thu'
                     WHEN 'NhapHang' THEN 'Phiếu nhập'
                     WHEN 'ThanhToan' THEN 'Thanh toán'
+                    WHEN 'DieuChinh' THEN 'Điều chỉnh'
                     ELSE s.loai_giao_dich
                 END AS CHAR(100)) COLLATE utf8mb4_unicode_ci AS LoaiGiaoDich,
                 CAST(CASE

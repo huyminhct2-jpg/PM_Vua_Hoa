@@ -63,6 +63,35 @@ public static class DebtSnapshotCalculator
         decimal tongSuDungTraTruoc = 0m;
         int thuTu = 0;
 
+        // Phần công nợ không có phiếu thu/chi tương ứng trong sổ quỹ (số dư đầu kỳ chốt từ KiotViet)
+        // phải hiện thành một dòng "Điều chỉnh" đầu lịch sử để tổng mua - tổng thu = công nợ cuối.
+        if (soDuNoDauKyChuan != 0m)
+        {
+            thuTu++;
+            var mocDieuChinh = danhSach.Count > 0
+                ? danhSach[0].ThoiGian.AddSeconds(-1)
+                : DateTime.Today;
+            var dieuChinh = new SnapshotCongNo
+            {
+                ThuTuTinh = thuTu,
+                GiaoDichId = 0,
+                NguonGiaoDich = "DIEU_CHINH",
+                MaChungTu = $"DC{doiTacId:D6}",
+                Loai = LoaiGiaoDichCongNo.DieuChinh,
+                ThoiGian = mocDieuChinh,
+                CongNoTruoc = 0m,
+                CongNoSau = soDuNoDauKyChuan,
+                SoDuTraTruocTruoc = 0m,
+                SoDuTraTruocSau = soDuTraTruocDauKyChuan,
+                GhiNo = soDuNoDauKyChuan > 0m ? soDuNoDauKyChuan : 0m,
+                GhiCo = soDuNoDauKyChuan < 0m ? -soDuNoDauKyChuan : 0m,
+                GhiChu = "Điều chỉnh công nợ đầu kỳ theo số dư KiotViet"
+            };
+            tatCa.Add(dieuChinh);
+            if (!tuThoiDiem.HasValue || mocDieuChinh >= tuThoiDiem.Value)
+                canCapNhat.Add(dieuChinh);
+        }
+
         foreach (var giaoDich in danhSach)
         {
             thuTu++;
@@ -358,6 +387,7 @@ public static class DebtSnapshotCalculator
         LoaiGiaoDichCongNo.NhapHang => 0,
         LoaiGiaoDichCongNo.ThuNo => 1,
         LoaiGiaoDichCongNo.ThanhToan => 1,
+        LoaiGiaoDichCongNo.DieuChinh => 2,
         _ => 2
     };
 
