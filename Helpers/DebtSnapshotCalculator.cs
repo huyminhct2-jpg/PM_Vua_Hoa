@@ -103,6 +103,37 @@ public static class DebtSnapshotCalculator
             string nguonTien;
             var laPhatSinhNo = quyTac.LaChungTuPhatSinhNo(giaoDich.Loai);
 
+            if (giaoDich.Loai == LoaiGiaoDichCongNo.DieuChinh && giaoDich.SoTienDieuChinh.HasValue)
+            {
+                var chenhLech = giaoDich.SoTienDieuChinh.Value;
+                congNo = congNoTruoc + chenhLech;
+                traTruoc = loaiThucTe == LoaiDoiTacCongNo.KhachHang ? 0m : traTruocTruoc;
+
+                var snapshotDieuChinh = new SnapshotCongNo
+                {
+                    ThuTuTinh = thuTu,
+                    GiaoDichId = giaoDich.Id,
+                    NguonGiaoDich = giaoDich.NguonGiaoDich,
+                    MaChungTu = giaoDich.MaChungTu,
+                    Loai = LoaiGiaoDichCongNo.DieuChinh,
+                    ThoiGian = giaoDich.ThoiGian,
+                    CongNoTruoc = congNoTruoc,
+                    CongNoSau = congNo,
+                    SoDuTraTruocTruoc = traTruocTruoc,
+                    SoDuTraTruocSau = traTruoc,
+                    GhiNo = chenhLech > 0m ? chenhLech : 0m,
+                    GhiCo = chenhLech < 0m ? -chenhLech : 0m,
+                    GhiChu = string.IsNullOrWhiteSpace(giaoDich.GhiChu)
+                        ? "Điều chỉnh công nợ"
+                        : giaoDich.GhiChu
+                };
+
+                tatCa.Add(snapshotDieuChinh);
+                if (!tuThoiDiem.HasValue || giaoDich.ThoiGian >= tuThoiDiem.Value)
+                    canCapNhat.Add(snapshotDieuChinh);
+                continue;
+            }
+
             if (loaiThucTe == LoaiDoiTacCongNo.KhachHang)
             {
                 if (laPhatSinhNo)

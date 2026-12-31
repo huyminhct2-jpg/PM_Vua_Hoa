@@ -35,6 +35,11 @@ public sealed class GiaoDichCongNo
     public decimal SoTienThanhToan { get; set; }
 
     /// <summary>
+    /// Chênh lệch công nợ của dòng điều chỉnh thật lấy từ sổ cái (dương: tăng nợ, âm: giảm nợ).
+    /// </summary>
+    public decimal? SoTienDieuChinh { get; set; }
+
+    /// <summary>
     /// Tùy chọn: số dư trả trước xác định sẵn từ sự kiện hoàn trả/điều chỉnh đặc biệt (nếu có).
     /// Mặc định null để bộ tính timeline tự tính liên tục công nợ và số dư trả trước theo thời gian.
     /// </summary>
