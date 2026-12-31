@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -579,7 +579,9 @@ public sealed partial class DatabaseService
                    OR ncp.ma_nhom = 'THU_KHACH_HANG'
                    OR ncp.ten_nhom = 'Thu khách hàng'
                    OR ncp.ten_nhom LIKE 'Thu%khách hàng%')
-              AND ((@TenKhach <> '' AND TRIM(COALESCE(pc.nguoi_nop_nhan, '')) = @TenKhach)
+              AND ((pc.khach_hang_id = @KhachHangId)
+                   OR ((pc.khach_hang_id IS NULL OR pc.khach_hang_id = 0)
+                       AND @TenKhach <> '' AND TRIM(COALESCE(pc.nguoi_nop_nhan, '')) = @TenKhach)
                    OR (pc.hoa_don_ban_hang_id IS NULL
                        AND pc.ma_hoa_don IS NOT NULL
                        AND EXISTS (
@@ -594,14 +596,6 @@ public sealed partial class DatabaseService
 
         foreach (var pc in pcRows)
         {
-            if (pc.MaPhieu.StartsWith("TTHD", StringComparison.OrdinalIgnoreCase))
-            {
-                // Phiếu thu thanh toán ngay theo hóa đơn (VD TTHD086165 -> HD086165):
-                // đã nằm trong cột khach_da_thanh_toan của hóa đơn, chỉ ghi nhận để nhận diện.
-                var maHd = pc.MaPhieu.Substring(2);
-                maHoaDonCoTthd.Add(maHd);
-                continue;
-            }
 
             var noiDung = (pc.NoiDung ?? string.Empty).Trim();
             if (pc.HoaDonId.HasValue
@@ -766,9 +760,9 @@ public sealed partial class DatabaseService
             {
                 // Hóa đơn import từ KiotViet: các khoản phân bổ từ phiếu thu độc lập (TT00/01/02)
                 // đã được ghi vào phiếu thu riêng; chỉ giữ tiền trả tại quầy khi có phiếu TTHD tương ứng.
-                tienMatTaiQuay = maHoaDonCoTthd.Contains(hd.MaChungTu)
-                    ? Math.Max(0m, hd.DaThanhToanGoc - hd.PhanBoPhieuThu - hd.CanTruTraTruoc)
-                    : 0m;
+                // Dữ liệu KiotViet: mọi khoản khách trả đều có phiếu thu riêng (kể cả TTHD),
+                // hóa đơn giữ nguyên số tiền ghi nợ; không trừ DaThanhToanGoc để tránh tính hai lần.
+                tienMatTaiQuay = 0m;
             }
             else
             {
@@ -804,6 +798,30 @@ public sealed partial class DatabaseService
             });
         }
 
+        // 3b. Dòng điều chỉnh công nợ thật theo đúng ngày phát sinh (sổ cái, ví dụ CB#### của KiotViet).
+        var dieuChinhSoCai = (await connection.QueryAsync<GiaoDichCongNo>(
+            """
+            SELECT ls.id AS Id,
+                   ls.ma_chung_tu AS MaChungTu,
+                   ls.thoi_gian AS ThoiGian,
+                   (COALESCE(ls.ghi_no, 0) - COALESCE(ls.ghi_co, 0)) AS SoTienDieuChinh,
+                   COALESCE(ls.ghi_chu, '') AS GhiChu
+            FROM lich_su_cong_no_khach_hang ls
+            WHERE ls.khach_hang_id=@Id
+              AND CONVERT(COALESCE(ls.loai_giao_dich, '') USING utf8mb4) COLLATE utf8mb4_unicode_ci
+                  IN (_utf8mb4'DIEU_CHINH' COLLATE utf8mb4_unicode_ci,
+                      _utf8mb4'CAN_BANG' COLLATE utf8mb4_unicode_ci);
+            """, new { Id = khachHangId }, transaction)).AsList();
+
+        foreach (var dc in dieuChinhSoCai)
+        {
+            dc.Loai = LoaiGiaoDichCongNo.DieuChinh;
+            dc.NguonGiaoDich = "SO_CAI_CONG_NO";
+            dc.SoTienThanhToan = 0m;
+            dc.GhiChu = string.IsNullOrWhiteSpace(dc.GhiChu) ? "Điều chỉnh công nợ" : dc.GhiChu;
+            duLieu.GiaoDichs.Add(dc);
+        }
+
         // 4. Đọc số dư đầu kỳ (từ bảng sổ cái nếu có dòng đầu kỳ tường minh; nếu dữ liệu KiotViet có chênh lệch đầu kỳ trước mốc export thì xác định công nợ đầu kỳ).
         var soDuDauKyTuSoCai = await connection.ExecuteScalarAsync<decimal>(
             """
@@ -813,7 +831,7 @@ public sealed partial class DatabaseService
               AND loai_giao_dich IN ('GHI_NO_DAU_KY', 'SO_DU_DAU_KY');
             """, new { Id = khachHangId }, transaction);
 
-        if (soDuDauKyTuSoCai != 0m)
+        if (dieuChinhSoCai.Count == 0 && soDuDauKyTuSoCai != 0m)
         {
             duLieu.SoDuNoDauKy = soDuDauKyTuSoCai;
 
@@ -831,7 +849,7 @@ public sealed partial class DatabaseService
                 duLieu.SoDuNoDauKy = soDuDauKyTuSoCai - netTuDuLieuImport;
             }
         }
-        else if (khach.CoDuLieuKiotViet && khach.NoCanThuHienTai > 0m)
+        else if (dieuChinhSoCai.Count == 0 && khach.CoDuLieuKiotViet && khach.NoCanThuHienTai > 0m)
         {
             var tongPhieuQuyImport = phieuQuyDocLap.Sum(x => x.SoTienThanhToan);
             var netTuDuLieuImport = tongNetImport - tongPhieuQuyImport;
@@ -1262,10 +1280,19 @@ public sealed partial class DatabaseService
         // hai cột này.
         foreach (var record in records)
         {
-            record.GhiNo = record.LaHoaDon ? Math.Max(0m, record.TongTienHoaDon) : 0m;
-            record.GhiCo = record.LaHoaDon
-                ? Math.Min(record.TongTienHoaDon, record.SoTienThanhToan)
-                : Math.Min(record.SoTienThanhToan, record.CongNoTruoc);
+            if (record.Loai == LoaiGiaoDichCongNo.DieuChinh)
+            {
+                var chenhLechDieuChinh = record.CongNoSau - record.CongNoTruoc;
+                record.GhiNo = Math.Max(0m, chenhLechDieuChinh);
+                record.GhiCo = Math.Max(0m, -chenhLechDieuChinh);
+            }
+            else
+            {
+                record.GhiNo = record.LaHoaDon ? Math.Max(0m, record.TongTienHoaDon) : 0m;
+                record.GhiCo = record.LaHoaDon
+                    ? Math.Min(record.TongTienHoaDon, record.SoTienThanhToan)
+                    : Math.Min(record.SoTienThanhToan, record.CongNoTruoc);
+            }
         }
 
         return records;
@@ -1653,7 +1680,22 @@ public sealed partial class DatabaseService
             """,
             new { Id = customerId, TenKhach = tenKhach });
 
-        var expectedCount = hdCount + ptCount + pcCount;
+        // Dòng điều chỉnh công nợ trong sổ cái (đầu kỳ tổng hợp hoặc điều chỉnh thật theo ngày)
+        // cũng sinh đúng một dòng snapshot, phải tính vào số lượng kỳ vọng để biết cần dựng lại.
+        var dieuChinhCount = await connection.ExecuteScalarAsync<int>(
+            """
+            SELECT COUNT(*)
+            FROM lich_su_cong_no_khach_hang
+            WHERE khach_hang_id = @Id
+              AND CONVERT(COALESCE(loai_giao_dich, '') USING utf8mb4) COLLATE utf8mb4_unicode_ci
+                  IN (_utf8mb4'GHI_NO_DAU_KY' COLLATE utf8mb4_unicode_ci,
+                      _utf8mb4'SO_DU_DAU_KY' COLLATE utf8mb4_unicode_ci,
+                      _utf8mb4'DIEU_CHINH' COLLATE utf8mb4_unicode_ci,
+                      _utf8mb4'CAN_BANG' COLLATE utf8mb4_unicode_ci);
+            """,
+            new { Id = customerId });
+
+        var expectedCount = hdCount + ptCount + pcCount + dieuChinhCount;
         if (snapStats.Count != expectedCount || (snapStats.Count > 0 && snapStats.MinThuTu <= 0))
         {
             await RecalculateDebtSnapshotsAsync(true, customerId, null);
