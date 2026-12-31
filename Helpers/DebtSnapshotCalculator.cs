@@ -240,8 +240,9 @@ public static class DebtSnapshotCalculator
                 // không tạo thêm một khoản thanh toán thứ hai.
                 GhiNo = laPhatSinhNo ? Math.Max(0m, giaoDich.TongTienHoaDon) : 0m,
                 GhiCo = laPhatSinhNo
-                    ? Math.Min(Math.Max(0m, giaoDich.TongTienHoaDon), tienThucTe + tienTraTruocSuDung)
-                    : Math.Min(Math.Max(0m, giaoDich.SoTienThanhToan), congNoTruoc),
+                    ? Math.Min(Math.Max(0m, giaoDich.TongTienHoaDon),
+                        Math.Max(0m, tienThucTe + tienTraTruocSuDung))
+                    : Math.Max(0m, giaoDich.SoTienThanhToan),
                 GhiChu = giaoDich.GhiChu
             };
 

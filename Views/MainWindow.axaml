@@ -4424,26 +4424,34 @@
                                 <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center" Margin="0,4,0,0"
                                   IsVisible="{Binding Detail.HasTimelineRows}">
                                   <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                    <Button Content="|&lt;" Width="28" Height="26" Padding="0" FontSize="11"
-                                      Background="Transparent" BorderThickness="0" Foreground="#64748B" Cursor="Hand"
+                                    <Button Content="|&lt;" Width="30" Height="28" Padding="0" FontSize="12"
+                                      Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="4"
+                                      Foreground="#334155" Cursor="Hand"
+                                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                                       ToolTip.Tip="Trang đầu"
                                       IsEnabled="{Binding Detail.CanSnapshotTrangTruoc}"
                                       Command="{Binding ElementName=RootWindow, Path=DataContext.CustomerSnapshotTrangDauCommand}" />
-                                    <Button Content="&lt;" Width="28" Height="26" Padding="0" FontSize="12"
-                                      Background="Transparent" BorderThickness="0" Foreground="#64748B" Cursor="Hand"
+                                    <Button Content="&lt;" Width="30" Height="28" Padding="0" FontSize="12"
+                                      Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="4"
+                                      Foreground="#334155" Cursor="Hand"
+                                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                                       ToolTip.Tip="Trang trước"
                                       IsEnabled="{Binding Detail.CanSnapshotTrangTruoc}"
                                       Command="{Binding ElementName=RootWindow, Path=DataContext.CustomerSnapshotTrangTruocCommand}" />
                                     <Border BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="4" Padding="10,3" Background="White" VerticalAlignment="Center">
                                       <TextBlock Text="{Binding Detail.SnapshotPageText}" FontSize="11.5" Foreground="#1E293B" VerticalAlignment="Center" />
                                     </Border>
-                                    <Button Content="&gt;" Width="28" Height="26" Padding="0" FontSize="12"
-                                      Background="Transparent" BorderThickness="0" Foreground="#64748B" Cursor="Hand"
+                                    <Button Content="&gt;" Width="30" Height="28" Padding="0" FontSize="12"
+                                      Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="4"
+                                      Foreground="#334155" Cursor="Hand"
+                                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                                       ToolTip.Tip="Trang sau"
                                       IsEnabled="{Binding Detail.CanSnapshotTrangSau}"
                                       Command="{Binding ElementName=RootWindow, Path=DataContext.CustomerSnapshotTrangSauCommand}" />
-                                    <Button Content="&gt;|" Width="28" Height="26" Padding="0" FontSize="11"
-                                      Background="Transparent" BorderThickness="0" Foreground="#64748B" Cursor="Hand"
+                                    <Button Content="&gt;|" Width="30" Height="28" Padding="0" FontSize="12"
+                                      Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="4"
+                                      Foreground="#334155" Cursor="Hand"
+                                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                                       ToolTip.Tip="Trang cuối"
                                       IsEnabled="{Binding Detail.CanSnapshotTrangSau}"
                                       Command="{Binding ElementName=RootWindow, Path=DataContext.CustomerSnapshotTrangCuoiCommand}" />

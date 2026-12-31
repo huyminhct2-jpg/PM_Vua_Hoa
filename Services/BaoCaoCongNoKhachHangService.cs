@@ -144,10 +144,16 @@ public sealed class BaoCaoCongNoKhachHangService
         {
             if (snapshotByCustomer.TryGetValue(customer.KhachHangId, out var snapResult))
             {
-                var beforePeriod = snapResult.TatCaSnapshot.Where(x => x.ThoiGian < tu);
+                var beforePeriod = snapResult.TatCaSnapshot.Where(x => x.ThoiGian < tu).ToList();
                 var inPeriod = snapResult.TatCaSnapshot
                     .Where(x => x.ThoiGian >= tu && x.ThoiGian < denKeTiep)
                     .ToList();
+                // Dòng "Điều chỉnh" đầu kỳ đã mang toàn bộ số dư nên nếu nó nằm trong
+                // kỳ báo cáo thì Nợ đầu kỳ phải là 0 để không bị cộng hai lần.
+                var dauKy = beforePeriod.LastOrDefault()?.CongNoSau;
+                if (dauKy is null && inPeriod.Count > 0
+                    && inPeriod[0].Loai == LoaiGiaoDichCongNo.DieuChinh)
+                    dauKy = 0m;
                 var report = new BaoCaoCongNoKhachHang
                 {
                     KhachHangId = customer.KhachHangId,
@@ -157,7 +163,7 @@ public sealed class BaoCaoCongNoKhachHangService
                     ChiNhanh = customer.ChiNhanh ?? "",
                     TuNgay = tu,
                     DenNgay = denNgay.Date,
-                    NoDauKy = beforePeriod.LastOrDefault()?.CongNoSau ?? snapResult.SoDuNoDauKy,
+                    NoDauKy = dauKy ?? snapResult.SoDuNoDauKy,
                     PhatSinhNo = inPeriod.Sum(x => x.GhiNo),
                     PhatSinhCo = inPeriod.Sum(x => x.GhiCo)
                 };
@@ -230,6 +236,20 @@ public sealed class BaoCaoCongNoKhachHangService
                 }
             }
 
+            return;
+        }
+
+        if (snap.Loai == LoaiGiaoDichCongNo.DieuChinh)
+        {
+            rows.Add(new BaoCaoCongNoKhachHangDong
+            {
+                ThoiGian = snap.ThoiGian,
+                MaChungTu = snap.MaChungTu,
+                DienGiai = "Điều chỉnh công nợ",
+                GhiNo = snap.GhiNo,
+                GhiCo = snap.GhiCo,
+                LaDongChungTu = true
+            });
             return;
         }
 
