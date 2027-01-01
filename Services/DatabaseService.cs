@@ -41,6 +41,7 @@ public sealed partial class DatabaseService
     private readonly SemaphoreSlim _khoaEnsureLoaiPhieu = new(1, 1);
     private bool? _hasBangTraHang;
     private bool? _coCotDuLieuKiotViet;
+    private bool? _coCotHoatDongKhachHang;
     private bool? _cotNgayTaoSanPhamChoPhepNull;
     private bool? _coCotDuLieuKiotVietNhaCungCap;
     private bool? _hasPhieuNhapNhaCungCapNullable;
@@ -3658,6 +3659,39 @@ public sealed partial class DatabaseService
     }
 
     /// <summary>
+    /// Cột hoat_dong trên khach_hang: 1 = khách đang hoạt động bên KiotViet (IsActive),
+    /// 0 = KiotViet đánh dấu ngừng hoạt động hoặc đã xoá (mã chứa {DEL}).
+    /// Ô "Nợ hiện tại"/"Tổng bán" của bảng khách hàng chỉ cộng khách đang hoạt động
+    /// để khớp đúng tổng bên KiotViet.
+    /// </summary>
+    private async Task<bool> DamBaoCotHoatDongKhachHangAsync()
+    {
+        if (_coCotHoatDongKhachHang.HasValue)
+            return _coCotHoatDongKhachHang.Value;
+        try
+        {
+            await using var connection = await OpenAsync();
+            var co = await connection.ExecuteScalarAsync<int>(
+                """
+                SELECT COUNT(*)
+                FROM information_schema.COLUMNS
+                WHERE TABLE_SCHEMA = DATABASE()
+                  AND TABLE_NAME = 'khach_hang'
+                  AND COLUMN_NAME = 'hoat_dong';
+                """);
+            if (co == 0)
+                await connection.ExecuteAsync(
+                    "ALTER TABLE khach_hang ADD COLUMN hoat_dong TINYINT(1) NOT NULL DEFAULT 1;");
+            _coCotHoatDongKhachHang = true;
+        }
+        catch
+        {
+            _coCotHoatDongKhachHang = false;
+        }
+        return _coCotHoatDongKhachHang.Value;
+    }
+
+    /// <summary>
     /// Bảo đảm bảng nha_cung_cap có đủ các cột phục vụ việc nhập từ file danh sách
     /// nhà cung cấp. Đây là cột MỐI theo đúng cách đã làm với bảng khach_hang:
     /// <list type="bullet">
@@ -4165,7 +4199,12 @@ public sealed partial class DatabaseService
         await EnsureHoaDonTrackingColumnsAsync();
         var coBangTraHang = await HasBangTraHangAsync();
         var coCotKiotViet = await DamBaoCotDuLieuKiotVietAsync();
+        var coHoatDong = await DamBaoCotHoatDongKhachHangAsync();
         var tien = TaoBieuThucTienKhachHang(coBangTraHang, "kh.id", coCotKiotViet);
+        // Khớp tổng bên KiotViet: không cộng khách đã xoá ({DEL}) và khách ngừng hoạt động.
+        var dangHoatDong = coHoatDong
+            ? "kh.hoat_dong = 1 AND kh.ma_khach_hang NOT LIKE '%{DEL%'"
+            : "kh.ma_khach_hang NOT LIKE '%{DEL%'";
 
         var sql = $"""
         SELECT
@@ -4181,8 +4220,8 @@ public sealed partial class DatabaseService
                 ),
                 0
             ) AS SoKhachMoi,
-            COALESCE(SUM({tien.NoHienTai}), 0) AS TongNoHienTai,
-            COALESCE(SUM({tien.TongBan}), 0) AS TongBan
+            COALESCE(SUM(CASE WHEN {dangHoatDong} THEN {tien.NoHienTai} ELSE 0 END), 0) AS TongNoHienTai,
+            COALESCE(SUM(CASE WHEN {dangHoatDong} THEN {tien.TongBan} ELSE 0 END), 0) AS TongBan
         FROM khach_hang kh
         WHERE kh.trang_thai = 1;
         """;
